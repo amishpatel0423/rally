@@ -6,7 +6,17 @@ import android.content.Intent
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.rally.tracker.music.NowPlaying
+import com.rally.tracker.music.NowPlayingInfo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -49,44 +59,69 @@ import kotlinx.coroutines.delay
 private const val YT_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
 
 /**
- * Controls whatever is playing (YouTube Music, Spotify, ...) through media keys, so no extra
- * permission is needed, plus shortcuts into YouTube Music.
+ * Shows and controls whatever is playing (YouTube Music, Spotify, ...). With notification access
+ * it shows the song, artist and cover and talks to the player directly; without it, it falls back
+ * to media keys, which need no permission.
  */
 @Composable
 fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
-    var playing by remember { mutableStateOf(audio?.isMusicActive == true) }
-    LaunchedEffect(audio) {
-        while (true) {
-            playing = audio?.isMusicActive == true
+    var hasAccess by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
+    LifecycleResumeEffect(Unit) {
+        hasAccess = NowPlaying.hasAccess(context)
+        onPauseOrDispose {}
+    }
+    val nowPlaying by remember(hasAccess) { NowPlaying.observe(context) }.collectAsStateWithLifecycle(initialValue = null)
+
+    // Fallback state for media keys when Rally can't see the session.
+    var keyPlaying by remember { mutableStateOf(audio?.isMusicActive == true) }
+    LaunchedEffect(audio, hasAccess) {
+        while (!hasAccess) {
+            keyPlaying = audio?.isMusicActive == true
             delay(1_000)
         }
     }
+    val track = nowPlaying
+    val playing = track?.playing ?: keyPlaying
 
     RallyCard(modifier = modifier, contentPadding = PaddingValues(start = Spacing.l, end = Spacing.s, top = Spacing.m, bottom = Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            IconBadge(Icons.Rounded.MusicNote, Accent.Coral)
-            Column(Modifier.weight(1f)) {
-                Text(if (playing) "Music · playing" else "Music", style = RallyType.Headline)
-                Text(
-                    "Open YouTube Music",
-                    style = RallyType.Caption.copy(color = RallyColors.SkyInk),
-                    modifier = Modifier.clickable(role = Role.Button) { openYouTubeMusic(context, null) }.padding(vertical = 4.dp),
-                )
+            Row(
+                Modifier.weight(1f).clickable(role = Role.Button) {
+                    if (track != null) track.openPlayer(context) else openYouTubeMusic(context, null)
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            ) {
+                AlbumArt(track)
+                Column(Modifier.weight(1f)) {
+                    if (track != null) {
+                        Text(track.title ?: "Unknown song", style = RallyType.Headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            track.artist ?: if (playing) "Playing" else "Paused",
+                            style = RallyType.Caption,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Text(if (playing) "Music · playing" else "Music", style = RallyType.Headline)
+                        Text("Open YouTube Music", style = RallyType.Caption.copy(color = RallyColors.SkyInk))
+                    }
+                }
             }
-            MediaButton(Icons.Rounded.SkipPrevious, "Previous track") { audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+            MediaButton(Icons.Rounded.SkipPrevious, "Previous track") {
+                if (track != null) track.previous() else audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            }
             Box(
                 Modifier.size(48.dp).clip(CircleShape).background(accent.color),
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(onClick = {
-                    if (playing) {
-                        audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
-                        playing = false
-                    } else if (audio != null) {
-                        audio.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
-                        playing = true
+                    when {
+                        track != null -> if (track.playing) track.pause() else track.play()
+                        keyPlaying -> { audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE); keyPlaying = false }
+                        audio != null -> { audio.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); keyPlaying = true }
                     }
                 }) {
                     Icon(
@@ -96,8 +131,41 @@ fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            MediaButton(Icons.Rounded.SkipNext, "Next track") { audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+            MediaButton(Icons.Rounded.SkipNext, "Next track") {
+                if (track != null) track.next() else audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+            }
         }
+        if (!hasAccess) {
+            Text(
+                "Show the song and cover",
+                style = RallyType.Caption.copy(color = RallyColors.SkyInk),
+                modifier = Modifier
+                    .padding(start = 56.dp)
+                    .clickable(role = Role.Button) { NowPlaying.requestAccess(context) }
+                    .padding(vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlbumArt(track: NowPlayingInfo?) {
+    val shape = RoundedCornerShape(10.dp)
+    val art = track?.art
+    when {
+        art != null -> Image(
+            art.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(48.dp).clip(shape),
+        )
+        track?.artUri != null -> AsyncImage(
+            model = track.artUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(48.dp).clip(shape).background(Accent.Coral.tint),
+        )
+        else -> IconBadge(Icons.Rounded.MusicNote, Accent.Coral)
     }
 }
 

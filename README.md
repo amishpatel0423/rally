@@ -10,7 +10,7 @@
 
 - **Exercise database**: 876 exercises with photos, muscles, equipment and step-by-step instructions, from the public-domain [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Search them in **Plan › Exercise library › All exercises**, or from any "Add exercise" picker, and add them to a session in one tap.
 - **Up next**: Today predicts the next exercise. It uses your plan order and the order you actually did that session the last few times.
-- **Music controls**: play/pause, next and previous for whatever is playing (YouTube Music, Spotify and others), plus a shortcut to open YouTube Music.
+- **Music card**: shows the song, artist and album cover of whatever is playing (YouTube Music, Spotify and others), with play/pause, next and previous, plus a shortcut to open YouTube Music.
 - **Ask Claude**: chat with Claude about your progress, using your plan and the last 8 weeks of workouts. You need your own API key from console.anthropic.com. **Send summary to Claude app** shares the same summary as text and needs no key.
 - **Two widgets**: the Today widget resizes to show the week strip, what's up next and the rest of the session. A new **Rally calendar** widget shows the month, coloured by session.
 - **Location**: save your gym's location, and Today shows "At the gym" when you're there. You can also tag each workout with where it happened.
@@ -194,7 +194,7 @@ Weights are always stored in pounds and converted for display when you choose kg
   - **Rally** (4 × 3) shows today's session and what's up next. Make it taller to see this week's strip, or narrower for a compact view. Tap an exercise to jump straight into its Log sheet. On rest days it shows the physio checklist, and you can tick items off from the widget.
   - **Rally calendar** (4 × 4) shows the month, with trained days filled in and planned days tinted in the session's colour.
 - **Up next**: the card under the session card is Rally's guess at your next exercise. Tap it to log that exercise.
-- **Music**: the Music card on Today controls whatever app is playing media. Tap **Open YouTube Music** to pick a playlist. It can't show the track name, because that would need notification access.
+- **Music**: the Music card on Today controls whatever app is playing media. Tap **Show the song and cover** once and turn on notification access for Rally. Android needs this before any app can see what another app is playing. Rally only reads the current song from it; it never reads, stores or acts on your notifications. Tap the song to open the player. Without access, the buttons still work but the card can't show the song. YouTube Music and Spotify send album covers. The YouTube video app doesn't send one, so the card shows a music note instead.
 - **Ask Claude**: go to **Settings › Claude** to paste an API key, then tap **Ask Claude about my training**. You can also open it from the card on Progress. Usage is billed to your Anthropic account. The key stays on the phone.
 - **Location**: go to **Settings › Location**. **Set my gym to where I am now** saves the spot, and Today then shows "At the gym" within about 200 m of it. **Tag workouts with location** records "Gym" or the town on each workout day, which you can see in History.
 
