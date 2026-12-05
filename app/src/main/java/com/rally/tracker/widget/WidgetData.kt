@@ -9,7 +9,6 @@ import com.rally.tracker.data.repo.MetricsRepository
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.data.repo.WorkoutRepository
 import com.rally.tracker.data.seed.PhysioItem
-import com.rally.tracker.data.seed.SeedPlan
 import com.rally.tracker.domain.NextExercisePredictor
 import com.rally.tracker.domain.Progression
 import com.rally.tracker.domain.ScheduleResolver
@@ -87,7 +86,7 @@ class WidgetDataLoader @Inject constructor(
             workouts.entriesForDate(date),
             plan.schedule,
             plan.sessionExerciseCounts,
-            combine(settings.settings, metrics.physio(date)) { a, b -> a to b },
+            combine(settings.settings, metrics.physio(date), metrics.physioItems) { a, b, c -> Triple(a, b, c) },
         ) { _, _, _, _, _ -> }
             .mapLatest { load() }
     }
@@ -126,7 +125,7 @@ class WidgetDataLoader @Inject constructor(
                 header = "$dayLabel · Rest day · Physio",
                 colorToken = null,
                 exercises = emptyList(),
-                physio = SeedPlan.physioItems.map { it to (physio[it.key] == true) },
+                physio = metrics.physioItems.first().map { it to (physio[it.key] == true) },
                 week = week,
                 month = month,
                 nextTraining = nextTraining,

@@ -138,6 +138,49 @@ data class PhysioCheckEntity(
     val done: Boolean,
 )
 
+/** One of the user's daily physio exercises (editable in Plan). Checks refer to it by [key]. */
+@Entity(tableName = "physio_items")
+data class PhysioItemEntity(
+    @PrimaryKey val key: String,
+    val title: String,
+    val detail: String,
+    val sortOrder: Int,
+)
+
+enum class HabitReminderMode { NONE, TIMES, INTERVAL }
+
+/** A good habit the user builds, such as meditating or reading, with its own reminders. */
+@Entity(tableName = "habits")
+data class HabitEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val emoji: String,
+    val colorToken: String,
+    /** Days the habit is due: bit 0 = Monday ... bit 6 = Sunday. 127 = every day. */
+    val days: Int,
+    /** How many times a day counts as done (e.g. 8 glasses of water). */
+    val targetPerDay: Int,
+    val reminderMode: HabitReminderMode,
+    /** For [HabitReminderMode.TIMES]: "HH:mm" times of day. */
+    val reminderTimes: List<String>,
+    /** For [HabitReminderMode.INTERVAL]: remind every this many minutes between the window times. */
+    val intervalMinutes: Int,
+    val windowStart: String,
+    val windowEnd: String,
+    val sortOrder: Int,
+    val archived: Boolean,
+    val createdAt: Long,
+)
+
+@Entity(tableName = "habit_checks", primaryKeys = ["habitId", "date"], indices = [Index("date")])
+data class HabitCheckEntity(
+    val habitId: String,
+    /** yyyy-MM-dd */
+    val date: String,
+    val count: Int,
+    val updatedAt: Long,
+)
+
 @Entity(
     tableName = "swap_suggestions",
     primaryKeys = ["exerciseId", "alternativeExerciseId"],

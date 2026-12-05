@@ -77,6 +77,7 @@ import com.rally.tracker.ui.components.Pill
 import com.rally.tracker.ui.components.ProfileAvatar
 import com.rally.tracker.ui.components.ProgressRing
 import com.rally.tracker.ui.components.RallyCard
+import com.rally.tracker.ui.habits.TodayHabitsCard
 import com.rally.tracker.ui.components.WarningTint
 import com.rally.tracker.ui.components.tick
 import com.rally.tracker.ui.exercise.ExerciseCatalog
@@ -98,6 +99,7 @@ fun TodayScreen(
     onLogged: (LogSheetResult) -> Unit,
     pendingExerciseId: String?,
     onPendingConsumed: () -> Unit,
+    onOpenHabits: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -148,6 +150,7 @@ fun TodayScreen(
             onDismissWarmup = viewModel::dismissWarmup,
             onTogglePhysio = viewModel::togglePhysio,
             place = place,
+            habits = { modifier -> TodayHabitsCard(onManage = onOpenHabits, modifier = modifier) },
         )
     }
 
@@ -195,6 +198,8 @@ fun TodayContent(
     place: Pair<String, Boolean>? = null,
     onRestDay: () -> Unit = {},
     onFinishWorkout: () -> Unit = {},
+    /** The habits card, if shown. */
+    habits: (@Composable (Modifier) -> Unit)? = null,
 ) {
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
     val reduceMotion = LocalReduceMotion.current
@@ -279,8 +284,13 @@ fun TodayContent(
         item(key = "add") {
             AddExerciseRow(onAddExercise, Modifier.then(itemModifier()))
         }
-        item(key = "physio") {
-            PhysioCard(state.physio, onTogglePhysio, Modifier.then(itemModifier()))
+        if (state.physio.isNotEmpty()) {
+            item(key = "physio") {
+                PhysioCard(state.physio, onTogglePhysio, Modifier.then(itemModifier()))
+            }
+        }
+        if (habits != null) {
+            item(key = "habits") { habits(Modifier.then(itemModifier())) }
         }
     }
 

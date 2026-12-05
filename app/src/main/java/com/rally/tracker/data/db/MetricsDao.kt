@@ -21,4 +21,16 @@ interface MetricsDao {
 
     @Upsert
     suspend fun upsertPhysio(check: PhysioCheckEntity)
+
+    @Query("SELECT * FROM physio_items ORDER BY sortOrder, title")
+    fun observePhysioItems(): Flow<List<PhysioItemEntity>>
+
+    @Query("SELECT * FROM physio_items ORDER BY sortOrder, title")
+    suspend fun physioItems(): List<PhysioItemEntity>
+
+    @Upsert
+    suspend fun upsertPhysioItems(items: List<PhysioItemEntity>)
+
+    @Query("DELETE FROM physio_items WHERE `key` = :key")
+    suspend fun deletePhysioItem(key: String)
 }

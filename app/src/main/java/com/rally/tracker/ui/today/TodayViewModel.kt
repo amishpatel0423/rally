@@ -16,7 +16,6 @@ import com.rally.tracker.data.repo.MetricsRepository
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.data.repo.WorkoutRepository
 import com.rally.tracker.data.seed.PhysioItem
-import com.rally.tracker.data.seed.SeedPlan
 import com.rally.tracker.domain.NextExercisePredictor
 import com.rally.tracker.notifications.RestTimerController
 import com.rally.tracker.domain.NextPrediction
@@ -164,7 +163,7 @@ class TodayViewModel @Inject constructor(
             val ids = list.map { it.first.id }
             combine(
                 workouts.lastDoneBefore(ids, ctx.date),
-                metrics.physio(ctx.date),
+                combine(metrics.physio(ctx.date), metrics.physioItems) { checks, items -> items.map { PhysioRow(it, checks[it.key] == true) } },
                 settings.dismissedWarmup,
                 settings.profile,
                 ctx.session?.let { workouts.sessionLogOrder(it.id, ctx.date) } ?: flowOf(emptyList()),
@@ -186,7 +185,7 @@ class TodayViewModel @Inject constructor(
                         cardState(exercise, isExtra, lastMap[exercise.id], todayByExercise[exercise.id], unit)
                     },
                     showWarmup = ctx.session != null && dismissed != warmupKey(ctx.date, ctx.session.id),
-                    physio = SeedPlan.physioItems.map { PhysioRow(it, physio[it.key] == true) },
+                    physio = physio,
                     unit = unit,
                     nextTraining = ctx.nextTraining,
                     upNext = upNext,

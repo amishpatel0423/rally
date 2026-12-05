@@ -57,6 +57,9 @@ import com.rally.tracker.ui.history.HistoryScreen
 import com.rally.tracker.ui.log.LogSheetResult
 import com.rally.tracker.ui.plan.PlanScreen
 import com.rally.tracker.ui.plan.ScheduleScreen
+import com.rally.tracker.ui.plan.PhysioEditorScreen
+import com.rally.tracker.ui.habits.HabitsScreen
+import com.rally.tracker.ui.habits.HabitEditorScreen
 import com.rally.tracker.ui.plan.SessionEditorScreen
 import com.rally.tracker.ui.progress.ProgressScreen
 import com.rally.tracker.ui.settings.SettingsScreen
@@ -161,6 +164,7 @@ fun RallyRoot(mainViewModel: MainViewModel) {
                     onLogged = onLogged,
                     pendingExerciseId = pendingExerciseId,
                     onPendingConsumed = mainViewModel::consumePendingExercise,
+                    onOpenHabits = { navController.navigate(HabitsRoute) },
                 )
             }
             composable<HistoryRoute> {
@@ -180,6 +184,8 @@ fun RallyRoot(mainViewModel: MainViewModel) {
                     onOpenSession = { navController.navigate(SessionEditorRoute(it)) },
                     onOpenSchedule = { navController.navigate(ScheduleRoute) },
                     onOpenLibrary = { navController.navigate(ExerciseLibraryRoute) },
+                    onOpenPhysio = { navController.navigate(PhysioEditorRoute) },
+                    onOpenHabits = { navController.navigate(HabitsRoute) },
                     onOpenSettings = openSettings,
                     profilePhoto = profile?.photoUrl,
                     profileName = profile?.displayName,
@@ -188,6 +194,15 @@ fun RallyRoot(mainViewModel: MainViewModel) {
             composable<SessionEditorRoute> { SessionEditorScreen(onBack = { navController.popBackStack() }) }
             composable<ScheduleRoute> { ScheduleScreen(onBack = { navController.popBackStack() }) }
             composable<ExerciseLibraryRoute> { ExerciseLibraryScreen(onBack = { navController.popBackStack() }) }
+            composable<PhysioEditorRoute> { PhysioEditorScreen(onBack = { navController.popBackStack() }) }
+            composable<HabitsRoute> {
+                HabitsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenHabit = { navController.navigate(HabitEditorRoute(habitId = it)) },
+                    onNewHabit = { navController.navigate(HabitEditorRoute(template = it)) },
+                )
+            }
+            composable<HabitEditorRoute> { HabitEditorScreen(onBack = { navController.popBackStack() }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },

@@ -8,7 +8,10 @@ import com.rally.tracker.data.prefs.SettingsRepository
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.di.ApplicationScope
 import com.rally.tracker.notifications.Notifications
+import com.rally.tracker.notifications.HabitReminderScheduler
 import com.rally.tracker.notifications.ReminderScheduler
+import com.rally.tracker.data.repo.HabitRepository
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.rally.tracker.widget.WidgetRefreshScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +27,10 @@ class RallyApp : Application(), Configuration.Provider {
     @Inject lateinit var reminderScheduler: ReminderScheduler
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject lateinit var habitRepository: HabitRepository
+
+    @Inject lateinit var habitReminders: HabitReminderScheduler
 
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -41,6 +48,10 @@ class RallyApp : Application(), Configuration.Provider {
             // Re-arm the daily reminder (e.g. after a restore or an app update).
             val settings = settingsRepository.currentSettings()
             if (settings.reminderEnabled) reminderScheduler.schedule(settings.reminderHour, settings.reminderMinute)
+        }
+        // Keep the habit reminder alarm in step with the habits (edits, deletes and restores).
+        appScope.launch {
+            habitRepository.habits.distinctUntilChanged().collect { habitReminders.reschedule(it) }
         }
     }
 }

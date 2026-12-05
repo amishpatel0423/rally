@@ -35,6 +35,7 @@ object AppModule {
     fun provideDatabase(@ApplicationContext context: Context): RallyDatabase =
         Room.databaseBuilder(context, RallyDatabase::class.java, RallyDatabase.NAME)
             .addMigrations(*RallyDatabase.MIGRATIONS)
+            .addCallback(RallyDatabase.CALLBACK)
             .build()
 
     @Provides

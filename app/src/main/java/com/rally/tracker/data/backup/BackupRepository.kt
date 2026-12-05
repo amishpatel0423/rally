@@ -47,6 +47,9 @@ class BackupRepository @Inject constructor(
             sets = dao.sets().map { it.toBackup() },
             bodyMetrics = dao.bodyMetrics().map { it.toBackup() },
             physioChecks = dao.physioChecks().map { it.toBackup() },
+            physioItems = dao.physioItems().map { it.toBackup() },
+            habits = dao.habits().map { it.toBackup() },
+            habitChecks = dao.habitChecks().map { it.toBackup() },
             settings = settings.exportSettings(),
         )
     }
@@ -107,6 +110,11 @@ class BackupRepository @Inject constructor(
             dao.insertSets(file.sets.filter { it.entryId in keptEntryIds }.map { it.toEntity() })
             dao.insertBodyMetrics(file.bodyMetrics.map { it.toEntity() })
             dao.insertPhysioChecks(file.physioChecks.map { it.toEntity() })
+            // Physio exercises and habits this device doesn't have yet are added; existing ones are kept.
+            val physioKeys = dao.physioItems().map { it.key }.toSet()
+            dao.insertPhysioItems(file.physioItems.orEmpty().filter { it.key !in physioKeys }.map { it.toEntity() })
+            dao.insertHabits(file.habits.map { it.toEntity() })
+            dao.insertHabitChecks(file.habitChecks.map { it.toEntity() })
             ImportResult(added, skipped)
         }
         notifier.onWorkoutDataChanged()
@@ -126,6 +134,9 @@ class BackupRepository @Inject constructor(
             dao.clearSchedule()
             dao.clearExercises()
             dao.clearSessions()
+            dao.clearHabitChecks()
+            dao.clearHabits()
+            if (file.physioItems != null) dao.clearPhysioItems()
 
             dao.insertSessions(file.sessions.map { it.toEntity() })
             dao.insertExercises(file.exercises.map { it.toEntity() })
@@ -137,6 +148,9 @@ class BackupRepository @Inject constructor(
             dao.insertSets(file.sets.map { it.toEntity() })
             dao.insertBodyMetrics(file.bodyMetrics.map { it.toEntity() })
             dao.insertPhysioChecks(file.physioChecks.map { it.toEntity() })
+            file.physioItems?.let { items -> dao.insertPhysioItems(items.map { it.toEntity() }) }
+            dao.insertHabits(file.habits.map { it.toEntity() })
+            dao.insertHabitChecks(file.habitChecks.map { it.toEntity() })
         }
         settings.importSettings(file.settings)
         notifier.onWorkoutDataChanged()

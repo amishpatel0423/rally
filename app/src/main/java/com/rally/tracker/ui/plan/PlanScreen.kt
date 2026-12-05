@@ -14,6 +14,8 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import com.rally.tracker.ui.components.IconBadge
 import com.rally.tracker.ui.components.LargeTitleScaffold
 import com.rally.tracker.ui.components.ProfileAvatar
 import com.rally.tracker.ui.components.RallyCard
+import com.rally.tracker.ui.components.RowDivider
 import com.rally.tracker.ui.components.SectionHeader
 import com.rally.tracker.ui.theme.Accent
 import com.rally.tracker.ui.theme.RallyColors
@@ -50,11 +53,15 @@ fun PlanScreen(
     onOpenSchedule: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPhysio: () -> Unit = {},
+    onOpenHabits: () -> Unit = {},
     profilePhoto: String?,
     profileName: String?,
     viewModel: PlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val physioCount by viewModel.physioCount.collectAsStateWithLifecycle()
+    val habitCount by viewModel.habitCount.collectAsStateWithLifecycle()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
 
     LargeTitleScaffold(
@@ -76,6 +83,36 @@ fun PlanScreen(
                         subtitle = "Photos and the muscles each exercise works",
                         leading = { IconBadge(Icons.Rounded.AccessibilityNew, Accent.Grape) },
                         onClick = onOpenLibrary,
+                    ) {
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = RallyColors.TextSecondary)
+                    }
+                }
+            }
+            item { SectionHeader("Recovery and habits", Modifier.padding(start = 0.dp)) }
+            item {
+                RallyCard(contentPadding = PaddingValues(0.dp)) {
+                    GroupRow(
+                        title = "Physio exercises",
+                        subtitle = when (physioCount) {
+                            0 -> "Add the exercises from your physio"
+                            1 -> "1 exercise on your daily checklist"
+                            else -> "$physioCount exercises on your daily checklist"
+                        },
+                        leading = { IconBadge(Icons.Rounded.Spa, Accent.Mint) },
+                        onClick = onOpenPhysio,
+                    ) {
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = RallyColors.TextSecondary)
+                    }
+                    RowDivider(startIndent = 60.dp)
+                    GroupRow(
+                        title = "Habits",
+                        subtitle = when (habitCount) {
+                            0 -> "Meditate, read, drink water… with reminders"
+                            1 -> "1 habit"
+                            else -> "$habitCount habits"
+                        },
+                        leading = { IconBadge(Icons.Rounded.SelfImprovement, Accent.Grape) },
+                        onClick = onOpenHabits,
                     ) {
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = RallyColors.TextSecondary)
                     }

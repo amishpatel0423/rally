@@ -4,6 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.rally.tracker.data.repo.HabitRepository
+import com.rally.tracker.data.repo.MetricsRepository
+import kotlinx.coroutines.flow.map
 import com.rally.tracker.data.DateProvider
 import com.rally.tracker.data.db.ExerciseEntity
 import com.rally.tracker.data.db.ExerciseType
@@ -34,9 +37,19 @@ data class PlanUiState(
 )
 
 @HiltViewModel
-class PlanViewModel @Inject constructor(private val plan: PlanRepository) : ViewModel() {
+class PlanViewModel @Inject constructor(
+    private val plan: PlanRepository,
+    metrics: MetricsRepository,
+    habits: HabitRepository,
+) : ViewModel() {
     val state: StateFlow<PlanUiState> = combine(plan.sessions, plan.sessionExerciseCounts, plan.schedule, ::PlanUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanUiState())
+
+    val physioCount: StateFlow<Int> = metrics.physioItems.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val habitCount: StateFlow<Int> = habits.habits.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun resetToDefault() {
         viewModelScope.launch { plan.resetToDefaultPlan() }

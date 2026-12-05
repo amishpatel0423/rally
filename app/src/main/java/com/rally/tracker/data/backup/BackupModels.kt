@@ -3,6 +3,10 @@ package com.rally.tracker.data.backup
 import com.rally.tracker.data.db.BodyMetricEntity
 import com.rally.tracker.data.db.EntryEntity
 import com.rally.tracker.data.db.EntryStatus
+import com.rally.tracker.data.db.HabitCheckEntity
+import com.rally.tracker.data.db.HabitEntity
+import com.rally.tracker.data.db.HabitReminderMode
+import com.rally.tracker.data.db.PhysioItemEntity
 import com.rally.tracker.data.db.ExerciseEntity
 import com.rally.tracker.data.db.ExerciseType
 import com.rally.tracker.data.db.PhysioCheckEntity
@@ -36,6 +40,10 @@ data class BackupFile(
     val sets: List<BSet>,
     val bodyMetrics: List<BBodyMetric> = emptyList(),
     val physioChecks: List<BPhysioCheck> = emptyList(),
+    /** Null in backups made before physio exercises were editable: the current ones are kept then. */
+    val physioItems: List<BPhysioItem>? = null,
+    val habits: List<BHabit> = emptyList(),
+    val habitChecks: List<BHabitCheck> = emptyList(),
     val settings: Map<String, String> = emptyMap(),
 ) {
     companion object {
@@ -173,3 +181,41 @@ fun BBodyMetric.toEntity() = BodyMetricEntity(id, date, weightLb, waistIn)
 
 fun PhysioCheckEntity.toBackup() = BPhysioCheck(date, itemKey, done)
 fun BPhysioCheck.toEntity() = PhysioCheckEntity(date, itemKey, done)
+
+@Serializable data class BPhysioItem(val key: String, val title: String, val detail: String, val sortOrder: Int)
+
+@Serializable
+data class BHabit(
+    val id: String,
+    val name: String,
+    val emoji: String,
+    val colorToken: String,
+    val days: Int = 127,
+    val targetPerDay: Int = 1,
+    val reminderMode: String = "NONE",
+    val reminderTimes: List<String> = emptyList(),
+    val intervalMinutes: Int = 120,
+    val windowStart: String = "09:00",
+    val windowEnd: String = "21:00",
+    val sortOrder: Int = 0,
+    val archived: Boolean = false,
+    val createdAt: Long = 0,
+)
+
+@Serializable data class BHabitCheck(val habitId: String, val date: String, val count: Int, val updatedAt: Long = 0)
+
+fun PhysioItemEntity.toBackup() = BPhysioItem(key, title, detail, sortOrder)
+fun BPhysioItem.toEntity() = PhysioItemEntity(key, title, detail, sortOrder)
+
+fun HabitEntity.toBackup() = BHabit(
+    id, name, emoji, colorToken, days, targetPerDay, reminderMode.name, reminderTimes,
+    intervalMinutes, windowStart, windowEnd, sortOrder, archived, createdAt,
+)
+fun BHabit.toEntity() = HabitEntity(
+    id, name, emoji, colorToken, days, targetPerDay.coerceAtLeast(1),
+    runCatching { HabitReminderMode.valueOf(reminderMode) }.getOrDefault(HabitReminderMode.NONE),
+    reminderTimes, intervalMinutes.coerceAtLeast(15), windowStart, windowEnd, sortOrder, archived, createdAt,
+)
+
+fun HabitCheckEntity.toBackup() = BHabitCheck(habitId, date, count, updatedAt)
+fun BHabitCheck.toEntity() = HabitCheckEntity(habitId, date, count, updatedAt)

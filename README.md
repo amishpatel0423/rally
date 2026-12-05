@@ -6,6 +6,11 @@
 
 **[⬇ Download the latest APK](https://github.com/amishpatel0423/rally/releases/latest)** (Android 8.0 or newer). On the phone, open the APK and allow **Install unknown apps** when asked. See [section 3.3](#33-install).
 
+### New in 1.3
+
+- **Habits with reminders**: build habits like meditating, reading or drinking water. Choose the days, how many times a day counts as done, and when to be reminded: at set times or every few hours between two times. Tick them off on Today, or tap **Done** on the reminder itself. Streaks keep count.
+- **Edit your physio exercises**: in **Plan › Physio exercises**, add, edit, reorder or remove the exercises on your daily physio checklist.
+
 ### New in 1.2
 
 - **Dark mode**: in **Settings › Appearance**, choose System, Light or Dark.
@@ -157,7 +162,7 @@ If you set up Google sign-in, add the **release** SHA-1 as a second Android OAut
 
 | What | Where |
 |---|---|
-| Workouts, plan, schedule, body log, physio checks | Room (SQLite) database `rally.db` in the app's private storage |
+| Workouts, plan, schedule, body log, physio exercises and checks, habits | Room (SQLite) database `rally.db` in the app's private storage |
 | Profile (name, email, photo URL, Google ID) and settings (units, rest timer, reminders) | Jetpack DataStore, `files/datastore/rally_prefs.preferences_pb` |
 | Claude API key, saved gym location | Private SharedPreferences `rally_device`. These are **not** included in Android backups or JSON exports. |
 
@@ -177,7 +182,7 @@ adb shell bmgr backupnow com.rally.tracker
 
 **Manual backup.** Go to **Settings › Backup**:
 
-- **Export backup**: saves one JSON file, `rally-backup-YYYY-MM-DD.json`, wherever you choose: Downloads, Google Drive, and so on. It contains the schema version, sessions, exercises, schedule, every workout, entry and set, the body log and your settings.
+- **Export backup**: saves one JSON file, `rally-backup-YYYY-MM-DD.json`, wherever you choose: Downloads, Google Drive, and so on. It contains the schema version, sessions, exercises, schedule, every workout, entry and set, the body log, physio exercises, habits and their history, and your settings.
 - **Import backup**: pick a JSON file and Rally shows a preview, for example "142 entries, last workout Dec 3". Then choose:
   - **Merge** adds anything missing and skips duplicates. It matches rows by UUID and also skips an exercise that's already logged on the same date. Your current plan is kept.
   - **Replace** wipes this phone's data and restores the backup exactly, after a confirmation.
@@ -202,6 +207,13 @@ Weights are always stored in pounds and converted for display when you choose kg
   - **Rally calendar** (4 × 4) shows the month, with trained days filled in and planned days tinted in the session's colour.
 - **Switching sessions**: **Switch session** on the session card changes today's workout. Choose **Rest day** to take the day off. On a rest day, **Train anyway** picks a session.
 - **Finish workout**: appears once you've logged something. Any planned exercise you haven't logged is marked skipped. You can still log it later that day. When everything is done or skipped, a **Workout complete** card shows your exercises, sets and PRs.
+- **Habits**: go to **Plan › Habits**, or tap **Add** or **Manage** on the Habits card at the bottom of Today. Pick an idea (Meditate, Read, Drink water, Walk, Journal, Stretch) or tap **New habit**. Then set:
+  - **Which days**: every day, weekdays, or any days you pick.
+  - **Times a day**: 1 for a simple tick, or more for things you count, like 8 glasses of water. Each tap adds one.
+  - **Reminders**: **At set times** (add as many times as you like), **Repeat** (for example every 2 hours from 9:00 AM to 9:00 PM), or **Off**.
+
+  A reminder is skipped if the habit is already done that day. Tap **Done** on the notification to tick it off without opening Rally. Reminders keep working after a restart. On Android 12 and newer, tap **Allow** on the "Remind me on time" card so reminders arrive on the minute; without it Android may deliver them a few minutes late.
+- **Physio exercises**: **Plan › Physio exercises** holds your daily checklist. Tap an exercise to edit or remove it, use the arrows to reorder, and tap **Add physio exercise** for a new one. The checklist shows on Today and on the widget on rest days.
 - **Dark mode**: go to **Settings › Appearance › Theme**. **System** follows the phone's dark mode.
 - **Up next**: the card under the session card is Rally's guess at your next exercise. Tap it to log that exercise.
 - **Music**: the music bar at the top of Today controls whatever app is playing media. Tap the song area to open YouTube Music. Tap **Show the song and cover** once and turn on notification access for Rally. Android needs this before any app can see what another app is playing. Rally only reads the current song from it; it never reads, stores or acts on your notifications. Without access, the buttons still work but the card can't show the song. YouTube Music and Spotify send album covers. The YouTube video app doesn't send one, so the card shows a music note instead.

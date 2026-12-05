@@ -12,6 +12,7 @@ import java.time.LocalDate
 fun inMemoryDb(): RallyDatabase =
     Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), RallyDatabase::class.java)
         .allowMainThreadQueries()
+        .addCallback(RallyDatabase.CALLBACK)
         .build()
 
 class FakeDates(var date: LocalDate = LocalDate.of(2026, 12, 4), var millis: Long = 1_000L) : DateProvider {

@@ -6,6 +6,7 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.rally.tracker.data.seed.SeedPlan
 
 class Converters {
     @TypeConverter
@@ -27,6 +28,9 @@ class Converters {
         BodyMetricEntity::class,
         PhysioCheckEntity::class,
         SwapSuggestionEntity::class,
+        PhysioItemEntity::class,
+        HabitEntity::class,
+        HabitCheckEntity::class,
     ],
     version = RallyDatabase.VERSION,
     exportSchema = true,
@@ -37,9 +41,10 @@ abstract class RallyDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun metricsDao(): MetricsDao
     abstract fun backupDao(): BackupDao
+    abstract fun habitDao(): HabitDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "rally.db"
 
         /**
@@ -54,6 +59,43 @@ abstract class RallyDatabase : RoomDatabase() {
                     db.execSQL("ALTER TABLE workout_days ADD COLUMN place TEXT")
                 }
             },
+            // 3: editable physio exercises, and habits with reminders.
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `physio_items` (`key` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                            "`detail` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `habits` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `emoji` TEXT NOT NULL, " +
+                            "`colorToken` TEXT NOT NULL, `days` INTEGER NOT NULL, `targetPerDay` INTEGER NOT NULL, " +
+                            "`reminderMode` TEXT NOT NULL, `reminderTimes` TEXT NOT NULL, `intervalMinutes` INTEGER NOT NULL, " +
+                            "`windowStart` TEXT NOT NULL, `windowEnd` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+                            "`archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `habit_checks` (`habitId` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+                            "`count` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`habitId`, `date`))",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_checks_date` ON `habit_checks` (`date`)")
+                    seedPhysio(db)
+                }
+            },
         )
+
+        /** Adds the default physio exercises (from the original plan). */
+        fun seedPhysio(db: SupportSQLiteDatabase) {
+            SeedPlan.physioItems.forEachIndexed { i, item ->
+                db.execSQL(
+                    "INSERT OR IGNORE INTO physio_items (`key`, title, detail, sortOrder) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(item.key, item.title, item.detail, i),
+                )
+            }
+        }
+
+        /** Seeds the default physio exercises when the database is first created. */
+        val CALLBACK = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) = seedPhysio(db)
+        }
     }
 }

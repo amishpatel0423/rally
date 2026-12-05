@@ -19,6 +19,7 @@ object Notifications {
     const val CHANNEL_REST = "rest_timer"
     const val CHANNEL_REST_DONE = "rest_done"
     const val CHANNEL_REMINDER = "workout_reminder"
+    const val CHANNEL_HABITS = "habit_reminders"
 
     const val ID_REST = 1001
     const val ID_REMINDER = 1002
@@ -39,6 +40,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_REMINDER, "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "A nudge on scheduled training days"
+                },
+                NotificationChannel(CHANNEL_HABITS, "Habit reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Reminders for the habits you build, like meditating or reading"
                 },
             ),
         )
