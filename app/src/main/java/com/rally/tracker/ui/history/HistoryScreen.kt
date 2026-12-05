@@ -2,6 +2,7 @@ package com.rally.tracker.ui.history
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,6 +122,11 @@ fun HistoryContent(
                 item(key = "calendar") {
                     MonthCalendar(state, onOpenDay, onShiftMonth, Modifier.padding(horizontal = Spacing.screen))
                 }
+                if (state.upNext.isNotEmpty()) {
+                    item(key = "up-next") {
+                        UpNextCard(state.upNext, state.today, Modifier.padding(horizontal = Spacing.screen).padding(top = Spacing.cardGap))
+                    }
+                }
                 val monthDays = state.days.filter { java.time.YearMonth.from(LocalDate.parse(it.date)) == state.month }
                 items(monthDays, key = { "m-" + it.id }) { day ->
                     Column(Modifier.padding(horizontal = Spacing.screen).padding(top = Spacing.cardGap)) {
@@ -206,7 +212,7 @@ private fun MonthCalendar(
                     Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                         if (dayNumber in 1..month.lengthOfMonth()) {
                             val date = month.atDay(dayNumber)
-                            CalendarDay(date, state.byDate[date], date == state.today, onOpenDay)
+                            CalendarDay(date, state.byDate[date], state.projectedByDate[date], date == state.today, onOpenDay)
                         }
                     }
                 }
@@ -216,13 +222,21 @@ private fun MonthCalendar(
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, summary: DaySummary?, isToday: Boolean, onOpenDay: (String) -> Unit) {
+private fun CalendarDay(
+    date: LocalDate,
+    summary: DaySummary?,
+    projected: ProjectedWorkout?,
+    isToday: Boolean,
+    onOpenDay: (String) -> Unit,
+) {
     val accent = summary?.colorToken?.let { Accent.fromToken(it) }
     val label = buildString {
         append(date.dayOfMonth)
         if (summary != null) append(", ${summary.sessionName ?: "workout"} logged")
+        else if (projected != null) append(", ${projected.sessionName} planned")
         if (isToday) append(", today")
     }
+    val projectedColor = projected?.let { Accent.fromToken(it.colorToken).color }
     Column(
         Modifier
             .fillMaxWidth()
@@ -248,6 +262,35 @@ private fun CalendarDay(date: LocalDate, summary: DaySummary?, isToday: Boolean,
             )
         }
         Spacer(Modifier.size(2.dp))
-        Dot(accent?.color ?: (if (summary != null) RallyColors.TextSecondary else androidx.compose.ui.graphics.Color.Transparent), size = 6.dp)
+        when {
+            summary != null -> Dot(accent?.color ?: RallyColors.TextSecondary, size = 6.dp)
+            // Planned but not done yet: a hollow ring in the session's colour.
+            projectedColor != null -> Box(Modifier.size(6.dp).border(1.5.dp, projectedColor, CircleShape))
+            else -> Spacer(Modifier.size(6.dp))
+        }
     }
+}
+
+@Composable
+private fun UpNextCard(upNext: List<ProjectedWorkout>, today: LocalDate, modifier: Modifier = Modifier) {
+    RallyCard(modifier = modifier) {
+        Text("Up next", style = RallyType.Headline, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.size(Spacing.s))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            upNext.forEach { workout ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                    Box(Modifier.size(12.dp).border(2.dp, Accent.fromToken(workout.colorToken).color, CircleShape))
+                    Spacer(Modifier.size(Spacing.m))
+                    Text(workout.sessionName, style = RallyType.Body, modifier = Modifier.weight(1f))
+                    Text(upcomingDateLabel(workout.date, today), style = RallyType.Caption)
+                }
+            }
+        }
+    }
+}
+
+private fun upcomingDateLabel(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "Today"
+    today.plusDays(1) -> "Tomorrow"
+    else -> friendlyDate(date, today)
 }

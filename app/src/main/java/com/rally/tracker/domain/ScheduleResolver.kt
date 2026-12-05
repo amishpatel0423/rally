@@ -20,6 +20,13 @@ object ScheduleResolver {
             .mapNotNull { date -> sessionIdFor(date, schedule)?.let { date to it } }
             .firstOrNull()
 
+    /** Planned sessions from [from] through [through] (both inclusive), skipping rest days. */
+    fun upcoming(from: LocalDate, through: LocalDate, schedule: ScheduleEntity): List<Pair<LocalDate, String>> =
+        generateSequence(from) { it.plusDays(1) }
+            .takeWhile { !it.isAfter(through) }
+            .mapNotNull { date -> sessionIdFor(date, schedule)?.let { date to it } }
+            .toList()
+
     /** Rotation: train every other day, cycling through [ScheduleEntity.rotationOrder]. */
     private fun rotating(date: LocalDate, schedule: ScheduleEntity): String? {
         val order = schedule.rotationOrder

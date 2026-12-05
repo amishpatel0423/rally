@@ -31,7 +31,7 @@
 
 - **Today**: your scheduled session, with last time and today's suggested weight on every exercise, a progress ring, a warm-up reminder and a daily physio checklist.
 - **Log sheet**: weight and reps steppers (2.5 lb steps), prefilled from last time. Typing a weight in Set 1 copies it to the other sets. Also has notes, a "This hurt" flag, Skip, and swap suggestions.
-- **History**: a list or a calendar. Edit or delete any entry, with Undo.
+- **History**: a list or a calendar. Edit or delete any entry, with Undo. The calendar marks planned workouts with a ring in the session's colour, and an **Up next** card lists your next five sessions.
 - **Progress**: charts of top-set weight and estimated 1RM, your personal records, a weekly summary, and an optional body-weight and waist log.
 - **Exercise visuals**: every exercise shows start and end photos plus a front and back body map of the muscles it works, in the Log sheet, on Today, and in **Plan › Exercise library**.
 - **Plan**: edit the four sessions (drag to reorder, change targets), and choose fixed weekdays or a rotating every-other-day schedule.
