@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rally_background">#F2F2F7</color>
+    <color name="rally_sky">#0A84FF</color>
+
+    <!-- Light theme only. System bars are handled by enableEdgeToEdge() in MainActivity. -->
+    <style name="Theme.Rally" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/rally_background</item>
+        <item name="android:colorAccent">@color/rally_sky</item>
+    </style>
+</resources>

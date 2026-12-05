@@ -1,0 +1,46 @@
+package com.rally.tracker
+
+import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import com.rally.tracker.data.library.ExerciseLibrary
+import com.rally.tracker.data.prefs.SettingsRepository
+import com.rally.tracker.data.repo.PlanRepository
+import com.rally.tracker.di.ApplicationScope
+import com.rally.tracker.notifications.Notifications
+import com.rally.tracker.notifications.ReminderScheduler
+import com.rally.tracker.widget.WidgetRefreshScheduler
+import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltAndroidApp
+class RallyApp : Application(), Configuration.Provider {
+    @Inject lateinit var planRepository: PlanRepository
+
+    @Inject lateinit var settingsRepository: SettingsRepository
+
+    @Inject lateinit var reminderScheduler: ReminderScheduler
+
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject @ApplicationScope
+    lateinit var appScope: CoroutineScope
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        ExerciseLibrary.init(this)
+        Notifications.createChannels(this)
+        WidgetRefreshScheduler.scheduleMidnightRefresh(this)
+        appScope.launch {
+            planRepository.ensureSeeded()
+            // Re-arm the daily reminder (e.g. after a restore or an app update).
+            val settings = settingsRepository.currentSettings()
+            if (settings.reminderEnabled) reminderScheduler.schedule(settings.reminderHour, settings.reminderMinute)
+        }
+    }
+}

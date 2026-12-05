@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rally</string>
+    <string name="tagline">Lift. Log. Level up.</string>
+    <string name="widget_description">Today\'s session and what\'s up next. Make it taller for this week\'s strip.</string>
+    <string name="calendar_widget_name">Rally calendar</string>
+    <string name="calendar_widget_description">This month\'s workouts, coloured by session.</string>
+</resources>
