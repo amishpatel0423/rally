@@ -138,8 +138,8 @@ fun RallyRoot(mainViewModel: MainViewModel) {
                 Snackbar(
                     data,
                     shape = RallyShapes.Button,
-                    containerColor = RallyColors.TextPrimary,
-                    contentColor = RallyColors.Surface,
+                    containerColor = if (RallyColors.palette.isDark) RallyColors.SurfaceHigh else RallyColors.TextPrimary,
+                    contentColor = if (RallyColors.palette.isDark) RallyColors.TextPrimary else RallyColors.Surface,
                     actionColor = Color(0xFF7DBBFF),
                 )
             }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Scale
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rally.tracker.BuildConfig
+import com.rally.tracker.data.prefs.ThemeMode
 import com.rally.tracker.domain.WeightUnit
 import com.rally.tracker.ui.components.ConfirmDialog
 import com.rally.tracker.ui.components.GroupRow
@@ -114,6 +116,27 @@ fun SettingsScreen(
                             titleColor = RallyColors.CoralInk,
                             leading = { IconBadge(Icons.AutoMirrored.Rounded.Logout, Accent.Coral) },
                             onClick = { confirmSignOut = true },
+                        )
+                    }
+                }
+            }
+
+            // Theme
+            item { SectionHeader("Appearance") }
+            item {
+                RallyCard(contentPadding = PaddingValues(0.dp)) {
+                    GroupRow(
+                        title = "Theme",
+                        subtitle = if (settings.themeMode == ThemeMode.SYSTEM) "Matches your phone's dark mode setting" else null,
+                        leading = { IconBadge(Icons.Rounded.DarkMode, Accent.Grape) },
+                    )
+                    Row(Modifier.fillMaxWidth().padding(start = 64.dp, end = Spacing.l, bottom = Spacing.m)) {
+                        Segmented(
+                            options = ThemeMode.entries,
+                            selected = settings.themeMode,
+                            label = { it.label },
+                            onSelect = viewModel::setThemeMode,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

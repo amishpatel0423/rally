@@ -131,7 +131,7 @@ fun HapticFeedback.tick() = performHapticFeedback(HapticFeedbackType.SegmentTick
 
 fun HapticFeedback.confirm() = performHapticFeedback(HapticFeedbackType.Confirm)
 
-val WarningTint = RallyColors.Warning.copy(alpha = RallyColors.TINT_ALPHA)
+val WarningTint: androidx.compose.ui.graphics.Color get() = RallyColors.Warning.copy(alpha = RallyColors.TINT_ALPHA)
 
 /**
  * Single-line text that shrinks to fit its container instead of wrapping or clipping.

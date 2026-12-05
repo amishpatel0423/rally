@@ -75,6 +75,9 @@ data class ScheduleEntity(
     val rotationStartDate: String,
 )
 
+/** Stored as a day's [WorkoutDayEntity.sessionId] when the user turns a training day into a rest day. */
+const val REST_DAY_SESSION_ID = "rest"
+
 /** A calendar day on which something was logged. [sessionId] is what was trained (may differ from schedule). */
 @Entity(tableName = "workout_days", indices = [Index(value = ["date"], unique = true)])
 data class WorkoutDayEntity(

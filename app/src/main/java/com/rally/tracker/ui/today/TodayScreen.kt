@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.LocationOn
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -65,6 +67,8 @@ import com.rally.tracker.domain.SuggestionReason
 import com.rally.tracker.location.PlaceDetector
 import com.rally.tracker.ui.common.longDateFormat
 import com.rally.tracker.ui.components.AccentPill
+import com.rally.tracker.ui.components.ConfirmDialog
+import com.rally.tracker.ui.components.PrimaryButton
 import com.rally.tracker.ui.components.Dot
 import com.rally.tracker.ui.components.ExercisePickerSheet
 import com.rally.tracker.ui.components.FitText
@@ -139,6 +143,8 @@ fun TodayScreen(
             onOpenExercise = { openLog(it.id) },
             onAddExercise = { pickerOpen = true },
             onSwitchSession = viewModel::switchSession,
+            onRestDay = viewModel::switchToRestDay,
+            onFinishWorkout = viewModel::finishWorkout,
             onDismissWarmup = viewModel::dismissWarmup,
             onTogglePhysio = viewModel::togglePhysio,
             place = place,
@@ -187,7 +193,10 @@ fun TodayContent(
     onTogglePhysio: (String, Boolean) -> Unit,
     /** Place label and whether it is the saved gym. */
     place: Pair<String, Boolean>? = null,
+    onRestDay: () -> Unit = {},
+    onFinishWorkout: () -> Unit = {},
 ) {
+    var confirmFinish by rememberSaveable { mutableStateOf(false) }
     val reduceMotion = LocalReduceMotion.current
     val itemModifier: LazyItemScope.() -> Modifier = { if (reduceMotion) Modifier else Modifier.animateItem() }
     LazyColumn(
@@ -215,10 +224,14 @@ fun TodayContent(
         }
         if (state.loading) return@LazyColumn
 
+        item(key = "music") {
+            MusicCard(state.accent, Modifier.then(itemModifier()))
+        }
+
         val session = state.session
         if (session == null) {
             item(key = "rest") {
-                RestDayCard(state.nextTraining, state.sessions, onSwitchSession, Modifier.then(itemModifier()))
+                RestDayCard(state.nextTraining, state.sessions, !state.isScheduledSession, onSwitchSession, Modifier.then(itemModifier()))
             }
         } else {
             if (state.showWarmup) {
@@ -227,7 +240,7 @@ fun TodayContent(
                 }
             }
             item(key = "session") {
-                SessionCard(state, onSwitchSession, Modifier.then(itemModifier()))
+                SessionCard(state, onSwitchSession, onRestDay, Modifier.then(itemModifier()))
             }
             val upNext = state.upNext?.let { p -> state.exercises.firstOrNull { it.exercise.id == p.exerciseId }?.let { p to it } }
             if (upNext != null) {
@@ -248,14 +261,64 @@ fun TodayContent(
         items(state.exercises, key = { "ex-" + it.exercise.id }) { card ->
             ExerciseCard(card, state.accent, onClick = { onOpenExercise(card.exercise) }, modifier = Modifier.then(itemModifier()))
         }
+        if (state.isFinished) {
+            item(key = "finished") {
+                WorkoutCompleteCard(state, Modifier.then(itemModifier()))
+            }
+        } else if (state.session != null && state.doneCount > 0) {
+            item(key = "finish") {
+                PrimaryButton(
+                    "Finish workout",
+                    onClick = { if (state.remainingCount > 0) confirmFinish = true else onFinishWorkout() },
+                    accent = state.accent,
+                    icon = Icons.Rounded.Flag,
+                    modifier = Modifier.then(itemModifier()),
+                )
+            }
+        }
         item(key = "add") {
             AddExerciseRow(onAddExercise, Modifier.then(itemModifier()))
         }
-        item(key = "music") {
-            MusicCard(state.accent, Modifier.then(itemModifier()))
-        }
         item(key = "physio") {
             PhysioCard(state.physio, onTogglePhysio, Modifier.then(itemModifier()))
+        }
+    }
+
+    if (confirmFinish) {
+        val left = state.remainingCount
+        ConfirmDialog(
+            title = "Finish workout?",
+            message = "You logged ${state.doneCount} of ${state.plannedCount} exercises. " +
+                "The other $left will be marked as skipped. You can still log them later today.",
+            confirmLabel = "Finish",
+            destructive = false,
+            onConfirm = {
+                confirmFinish = false
+                onFinishWorkout()
+            },
+            onDismiss = { confirmFinish = false },
+        )
+    }
+}
+
+/** Shown once every planned exercise is logged or skipped. */
+@Composable
+private fun WorkoutCompleteCard(state: TodayUiState, modifier: Modifier = Modifier) {
+    val accent = state.accent
+    RallyCard(modifier = modifier, color = accent.tint) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(accent.color), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Flag, contentDescription = null, tint = accent.onColor)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Workout complete", style = RallyType.Title.copy(color = accent.ink))
+                val parts = listOfNotNull(
+                    "${state.doneCount} ${if (state.doneCount == 1) "exercise" else "exercises"}",
+                    state.setCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "set" else "sets"}" },
+                    state.prCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "PR" else "PRs"}" },
+                )
+                Text(parts.joinToString(" · "), style = RallyType.Caption.copy(color = RallyColors.TextPrimary))
+            }
         }
     }
 }
@@ -277,7 +340,7 @@ private fun UpNextCard(card: ExerciseCardState, reason: String, accent: Accent, 
 }
 
 @Composable
-private fun SessionCard(state: TodayUiState, onSwitchSession: (String?) -> Unit, modifier: Modifier = Modifier) {
+private fun SessionCard(state: TodayUiState, onSwitchSession: (String?) -> Unit, onRestDay: () -> Unit, modifier: Modifier = Modifier) {
     val session = state.session ?: return
     val accent = state.accent
     RallyCard(modifier = modifier, color = accent.tint) {
@@ -305,7 +368,7 @@ private fun SessionCard(state: TodayUiState, onSwitchSession: (String?) -> Unit,
             }
         }
         Spacer(Modifier.size(Spacing.s))
-        SessionSwitcher("Switch session", state.sessions, session.id, accent, onSwitchSession)
+        SessionSwitcher("Switch session", state.sessions, session.id, accent, onSwitchSession, onRestDay = onRestDay)
     }
 }
 
@@ -316,6 +379,8 @@ private fun SessionSwitcher(
     currentId: String?,
     accent: Accent,
     onSwitch: (String?) -> Unit,
+    /** Adds a "Rest day" choice when set. */
+    onRestDay: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -349,6 +414,17 @@ private fun SessionSwitcher(
                     },
                 )
             }
+            if (onRestDay != null) {
+                HorizontalDivider(color = RallyColors.Divider)
+                DropdownMenuItem(
+                    leadingIcon = { Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = Accent.Mint.ink, modifier = Modifier.size(18.dp)) },
+                    text = { Text("Rest day", style = RallyType.Body) },
+                    onClick = {
+                        open = false
+                        onRestDay()
+                    },
+                )
+            }
         }
     }
 }
@@ -357,6 +433,8 @@ private fun SessionSwitcher(
 private fun RestDayCard(
     nextTraining: String?,
     sessions: List<SessionEntity>,
+    /** The user turned a scheduled training day into a rest day. */
+    switchedToRest: Boolean,
     onSwitchSession: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -365,7 +443,10 @@ private fun RestDayCard(
             Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = Accent.Mint.ink, modifier = Modifier.size(32.dp))
             Column(Modifier.weight(1f)) {
                 Text("Rest day · Physio", style = RallyType.Title.copy(color = Accent.Mint.ink))
-                Text(nextTraining ?: "Recovery is part of the plan.", style = RallyType.Caption.copy(color = RallyColors.TextPrimary))
+                Text(
+                    listOfNotNull(if (switchedToRest) "Switched to a rest day" else null, nextTraining ?: "Recovery is part of the plan.").joinToString(" · "),
+                    style = RallyType.Caption.copy(color = RallyColors.TextPrimary),
+                )
             }
         }
         Spacer(Modifier.size(Spacing.s))
@@ -465,7 +546,7 @@ private fun StatusCircle(done: Boolean, skipped: Boolean) {
     val modifier = Modifier.size(28.dp).clip(CircleShape)
     when {
         done -> Box(modifier.background(RallyColors.Success), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Check, contentDescription = "Done", tint = RallyColors.TextPrimary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Check, contentDescription = "Done", tint = RallyColors.OnBright, modifier = Modifier.size(18.dp))
         }
         skipped -> Box(modifier.background(RallyColors.Divider), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, contentDescription = "Skipped", tint = RallyColors.TextSecondaryAccessible, modifier = Modifier.size(16.dp))

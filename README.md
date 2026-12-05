@@ -6,6 +6,13 @@
 
 **[⬇ Download the latest APK](https://github.com/amishpatel0423/rally/releases/latest)** (Android 8.0 or newer). On the phone, open the APK and allow **Install unknown apps** when asked. See [section 3.3](#33-install).
 
+### New in 1.2
+
+- **Dark mode**: in **Settings › Appearance**, choose System, Light or Dark.
+- **Music bar at the top of Today**: bigger, with the song, cover and large controls. Tap it to open YouTube Music.
+- **Rest day** option in **Switch session**, for when a training day becomes a rest day.
+- **Finish workout** button: marks the exercises you didn't get to as skipped, stops the rest timer and shows a summary.
+
 ### New in 1.1
 
 - **Exercise database**: 876 exercises with photos, muscles, equipment and step-by-step instructions, from the public-domain [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Search them in **Plan › Exercise library › All exercises**, or from any "Add exercise" picker, and add them to a session in one tap.
@@ -193,8 +200,11 @@ Weights are always stored in pounds and converted for display when you choose kg
 - **Widgets**: long-press the home screen, choose **Widgets**, search for "Rally", and drag a widget onto the home screen.
   - **Rally** (4 × 3) shows today's session and what's up next. Make it taller to see this week's strip, or narrower for a compact view. Tap an exercise to jump straight into its Log sheet. On rest days it shows the physio checklist, and you can tick items off from the widget.
   - **Rally calendar** (4 × 4) shows the month, with trained days filled in and planned days tinted in the session's colour.
+- **Switching sessions**: **Switch session** on the session card changes today's workout. Choose **Rest day** to take the day off. On a rest day, **Train anyway** picks a session.
+- **Finish workout**: appears once you've logged something. Any planned exercise you haven't logged is marked skipped. You can still log it later that day. When everything is done or skipped, a **Workout complete** card shows your exercises, sets and PRs.
+- **Dark mode**: go to **Settings › Appearance › Theme**. **System** follows the phone's dark mode.
 - **Up next**: the card under the session card is Rally's guess at your next exercise. Tap it to log that exercise.
-- **Music**: the Music card on Today controls whatever app is playing media. Tap **Show the song and cover** once and turn on notification access for Rally. Android needs this before any app can see what another app is playing. Rally only reads the current song from it; it never reads, stores or acts on your notifications. Tap the song to open the player. Without access, the buttons still work but the card can't show the song. YouTube Music and Spotify send album covers. The YouTube video app doesn't send one, so the card shows a music note instead.
+- **Music**: the music bar at the top of Today controls whatever app is playing media. Tap the song area to open YouTube Music. Tap **Show the song and cover** once and turn on notification access for Rally. Android needs this before any app can see what another app is playing. Rally only reads the current song from it; it never reads, stores or acts on your notifications. Without access, the buttons still work but the card can't show the song. YouTube Music and Spotify send album covers. The YouTube video app doesn't send one, so the card shows a music note instead.
 - **Ask Claude**: go to **Settings › Claude** to paste an API key, then tap **Ask Claude about my training**. You can also open it from the card on Progress. Usage is billed to your Anthropic account. The key stays on the phone.
 - **Location**: go to **Settings › Location**. **Set my gym to where I am now** saves the spot, and Today then shows "At the gym" within about 200 m of it. **Tag workouts with location** records "Gym" or the town on each workout day, which you can see in History.
 

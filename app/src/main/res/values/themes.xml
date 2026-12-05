@@ -3,7 +3,7 @@
     <color name="rally_background">#F2F2F7</color>
     <color name="rally_sky">#0A84FF</color>
 
-    <!-- Light theme only. System bars are handled by enableEdgeToEdge() in MainActivity. -->
+    <!-- Startup window in light mode (values-night has the dark one). Compose applies the chosen theme. -->
     <style name="Theme.Rally" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/rally_background</item>
         <item name="android:colorAccent">@color/rally_sky</item>

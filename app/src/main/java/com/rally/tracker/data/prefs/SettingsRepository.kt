@@ -25,6 +25,9 @@ data class UserProfile(
     val firstName: String get() = givenName?.takeIf { it.isNotBlank() } ?: displayName.substringBefore(' ')
 }
 
+/** App colour scheme: follow the phone, or always light or dark. */
+enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+
 data class AppSettings(
     val unit: WeightUnit = WeightUnit.LB,
     val restSeconds: Int = 90,
@@ -32,6 +35,7 @@ data class AppSettings(
     val reminderEnabled: Boolean = false,
     val reminderHour: Int = 16,
     val reminderMinute: Int = 0,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 @Singleton
@@ -52,6 +56,7 @@ class SettingsRepository @Inject constructor(
         val reminderHour = intPreferencesKey("reminder_hour")
         val reminderMinute = intPreferencesKey("reminder_minute")
         val dismissedWarmup = stringPreferencesKey("dismissed_warmup")
+        val themeMode = stringPreferencesKey("theme_mode")
     }
 
     val profile: Flow<UserProfile?> = dataStore.data.map { p ->
@@ -76,6 +81,7 @@ class SettingsRepository @Inject constructor(
             reminderEnabled = p[Keys.reminderEnabled] ?: false,
             reminderHour = p[Keys.reminderHour] ?: 16,
             reminderMinute = p[Keys.reminderMinute] ?: 0,
+            themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         )
     }.distinctUntilChanged()
 
@@ -119,6 +125,8 @@ class SettingsRepository @Inject constructor(
         it[Keys.reminderMinute] = minute
     }
 
+    suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.themeMode] = mode.name }
+
     suspend fun dismissWarmup(key: String) = dataStore.edit { it[Keys.dismissedWarmup] = key }
 
     suspend fun currentSettings(): AppSettings = settings.first()
@@ -135,6 +143,7 @@ class SettingsRepository @Inject constructor(
             "reminderEnabled" to s.reminderEnabled.toString(),
             "reminderHour" to s.reminderHour.toString(),
             "reminderMinute" to s.reminderMinute.toString(),
+            "themeMode" to s.themeMode.name,
         )
     }
 
@@ -146,6 +155,7 @@ class SettingsRepository @Inject constructor(
             values["reminderEnabled"]?.toBooleanStrictOrNull()?.let { p[Keys.reminderEnabled] = it }
             values["reminderHour"]?.toIntOrNull()?.let { p[Keys.reminderHour] = it }
             values["reminderMinute"]?.toIntOrNull()?.let { p[Keys.reminderMinute] = it }
+            values["themeMode"]?.let { v -> runCatching { ThemeMode.valueOf(v) }.getOrNull()?.let { p[Keys.themeMode] = it.name } }
         }
     }
 }

@@ -31,6 +31,10 @@ class MainViewModel @Inject constructor(
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val themeMode: StateFlow<com.rally.tracker.data.prefs.ThemeMode?> = settings.settings
+        .map<com.rally.tracker.data.prefs.AppSettings, com.rally.tracker.data.prefs.ThemeMode?> { it.themeMode }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val profile: StateFlow<UserProfile?> = settings.profile.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val undoEvents: SharedFlow<UndoEvent> = undoManager.events

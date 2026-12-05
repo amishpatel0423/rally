@@ -1,20 +1,94 @@
 package com.rally.tracker.ui.theme
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
-/** Design tokens from the spec (Section 5). Light theme only. */
+/** The colours that differ between light and dark mode. */
+@Immutable
+data class RallyPalette(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textSecondaryAccessible: Color,
+    val divider: Color,
+    val surfaceHigh: Color,
+    val coralInk: Color,
+    val mintInk: Color,
+    val skyInk: Color,
+    val sunshineInk: Color,
+    val grapeInk: Color,
+    val successInk: Color,
+    val warningInk: Color,
+    val tintAlpha: Float,
+) {
+    companion object {
+        val Light = RallyPalette(
+            isDark = false,
+            background = Color(0xFFF2F2F7),
+            surface = Color(0xFFFFFFFF),
+            textPrimary = Color(0xFF1C1C1E),
+            textSecondary = Color(0xFF8E8E93),
+            textSecondaryAccessible = Color(0xFF6C6C70),
+            divider = Color(0xFFE5E5EA),
+            surfaceHigh = Color(0xFFE9E9EE),
+            // Darker "ink" shades for text drawn in an accent colour (>= 4.8:1 on white and on 14% tints).
+            coralInk = Color(0xFFC62828),
+            mintInk = Color(0xFF1B7A33),
+            skyInk = Color(0xFF0062CC),
+            sunshineInk = Color(0xFF8A5A00),
+            grapeInk = Color(0xFF8A2BB8),
+            successInk = Color(0xFF1B7A33),
+            warningInk = Color(0xFFA35200),
+            tintAlpha = 0.14f,
+        )
+
+        val Dark = RallyPalette(
+            isDark = true,
+            background = Color(0xFF000000),
+            surface = Color(0xFF1C1C1E),
+            textPrimary = Color(0xFFF2F2F7),
+            textSecondary = Color(0xFF8E8E93),
+            // >= 4.5:1 on the dark surface and on black.
+            textSecondaryAccessible = Color(0xFFAEAEB2),
+            divider = Color(0xFF38383A),
+            surfaceHigh = Color(0xFF2C2C2E),
+            // Lighter "ink" shades so accent text stays readable on dark surfaces and tints.
+            coralInk = Color(0xFFFF8A80),
+            mintInk = Color(0xFF5EE08A),
+            skyInk = Color(0xFF64A8FF),
+            sunshineInk = Color(0xFFFFCC4D),
+            grapeInk = Color(0xFFD99BFF),
+            successInk = Color(0xFF5EE08A),
+            warningInk = Color(0xFFFFB84D),
+            tintAlpha = 0.22f,
+        )
+    }
+}
+
+/**
+ * Design tokens from the spec (Section 5). Neutral and "ink" colours follow the current
+ * [palette] (light or dark); accent fills are the same in both.
+ */
 object RallyColors {
-    val Background = Color(0xFFF2F2F7)
-    val Surface = Color(0xFFFFFFFF)
-    val TextPrimary = Color(0xFF1C1C1E)
+    /** Set by [RallyTheme]. Snapshot state, so everything that reads a colour redraws on change. */
+    var palette: RallyPalette by mutableStateOf(RallyPalette.Light)
+
+    val Background: Color get() = palette.background
+    val Surface: Color get() = palette.surface
+    val TextPrimary: Color get() = palette.textPrimary
 
     /** Spec token. Only 3.3:1 on white, so use it for icons and hairline-weight decoration. */
-    val TextSecondary = Color(0xFF8E8E93)
+    val TextSecondary: Color get() = palette.textSecondary
 
-    /** Secondary text colour that meets 4.5:1 on both white and the grouped grey background. */
-    val TextSecondaryAccessible = Color(0xFF6C6C70)
-    val Divider = Color(0xFFE5E5EA)
+    /** Secondary text colour that meets 4.5:1 on both surfaces. */
+    val TextSecondaryAccessible: Color get() = palette.textSecondaryAccessible
+    val Divider: Color get() = palette.divider
+    val SurfaceHigh: Color get() = palette.surfaceHigh
 
     val Coral = Color(0xFFFF6B6B)
     val Mint = Color(0xFF30D158)
@@ -24,16 +98,18 @@ object RallyColors {
     val Success = Color(0xFF34C759)
     val Warning = Color(0xFFFF9F0A)
 
-    // Darker "ink" shades for text drawn in an accent colour (>= 4.8:1 on white and on 14% tints).
-    val CoralInk = Color(0xFFC62828)
-    val MintInk = Color(0xFF1B7A33)
-    val SkyInk = Color(0xFF0062CC)
-    val SunshineInk = Color(0xFF8A5A00)
-    val GrapeInk = Color(0xFF8A2BB8)
-    val SuccessInk = Color(0xFF1B7A33)
-    val WarningInk = Color(0xFFA35200)
+    /** Dark label colour for text on bright accent fills, in both themes. */
+    val OnBright = Color(0xFF1C1C1E)
 
-    const val TINT_ALPHA = 0.14f
+    val CoralInk: Color get() = palette.coralInk
+    val MintInk: Color get() = palette.mintInk
+    val SkyInk: Color get() = palette.skyInk
+    val SunshineInk: Color get() = palette.sunshineInk
+    val GrapeInk: Color get() = palette.grapeInk
+    val SuccessInk: Color get() = palette.successInk
+    val WarningInk: Color get() = palette.warningInk
+
+    val TINT_ALPHA: Float get() = palette.tintAlpha
 }
 
 /**
@@ -41,13 +117,22 @@ object RallyColors {
  * to put on a solid [color] fill, and a soft [tint] for backgrounds behind accent elements.
  */
 @Immutable
-enum class Accent(val token: String, val color: Color, val ink: Color, val onColor: Color) {
-    Coral("coral", RallyColors.Coral, RallyColors.CoralInk, RallyColors.TextPrimary),
-    Mint("mint", RallyColors.Mint, RallyColors.MintInk, RallyColors.TextPrimary),
-    Sky("sky", RallyColors.Sky, RallyColors.SkyInk, Color.White),
-    Sunshine("sunshine", RallyColors.Sunshine, RallyColors.SunshineInk, RallyColors.TextPrimary),
-    Grape("grape", RallyColors.Grape, RallyColors.GrapeInk, Color.White),
+enum class Accent(val token: String, val color: Color, val onColor: Color) {
+    Coral("coral", RallyColors.Coral, RallyColors.OnBright),
+    Mint("mint", RallyColors.Mint, RallyColors.OnBright),
+    Sky("sky", RallyColors.Sky, Color.White),
+    Sunshine("sunshine", RallyColors.Sunshine, RallyColors.OnBright),
+    Grape("grape", RallyColors.Grape, Color.White),
     ;
+
+    val ink: Color
+        get() = when (this) {
+            Coral -> RallyColors.CoralInk
+            Mint -> RallyColors.MintInk
+            Sky -> RallyColors.SkyInk
+            Sunshine -> RallyColors.SunshineInk
+            Grape -> RallyColors.GrapeInk
+        }
 
     val tint: Color get() = color.copy(alpha = RallyColors.TINT_ALPHA)
 

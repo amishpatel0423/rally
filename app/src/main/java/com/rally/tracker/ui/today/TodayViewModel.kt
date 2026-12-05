@@ -6,6 +6,7 @@ import com.rally.tracker.data.DateProvider
 import com.rally.tracker.data.db.DatedEntry
 import com.rally.tracker.data.db.EntryStatus
 import com.rally.tracker.data.db.ExerciseEntity
+import com.rally.tracker.data.db.REST_DAY_SESSION_ID
 import com.rally.tracker.data.library.LibraryExercise
 import com.rally.tracker.data.db.SessionEntity
 import com.rally.tracker.data.prefs.DevicePrefs
@@ -17,6 +18,7 @@ import com.rally.tracker.data.repo.WorkoutRepository
 import com.rally.tracker.data.seed.PhysioItem
 import com.rally.tracker.data.seed.SeedPlan
 import com.rally.tracker.domain.NextExercisePredictor
+import com.rally.tracker.notifications.RestTimerController
 import com.rally.tracker.domain.NextPrediction
 import com.rally.tracker.domain.Progression
 import com.rally.tracker.domain.ScheduleResolver
@@ -54,6 +56,7 @@ data class ExerciseCardState(
     val todaySummary: String?,
     val todayPain: Boolean,
     val todayHasPr: Boolean,
+    val todaySetCount: Int,
     /** Logged today but not part of the session plan (a swap or extra). */
     val isExtra: Boolean,
 ) {
@@ -81,6 +84,12 @@ data class TodayUiState(
     val plannedCount: Int get() = exercises.count { !it.isExtra }
     val handledCount: Int get() = exercises.count { !it.isExtra && it.isHandled }
     val isRestDay: Boolean get() = session == null
+    val doneCount: Int get() = exercises.count { it.todayStatus == EntryStatus.DONE }
+    val setCount: Int get() = exercises.sumOf { it.todaySetCount }
+    val prCount: Int get() = exercises.count { it.todayHasPr }
+    /** Planned exercises not yet logged or skipped. */
+    val remainingCount: Int get() = plannedCount - handledCount
+    val isFinished: Boolean get() = session != null && doneCount > 0 && remainingCount == 0
 
     val greeting: String
         get() {
@@ -105,6 +114,7 @@ class TodayViewModel @Inject constructor(
     private val workouts: WorkoutRepository,
     private val metrics: MetricsRepository,
     private val settings: SettingsRepository,
+    private val restTimer: RestTimerController,
     devicePrefs: DevicePrefs,
     dates: DateProvider,
 ) : ViewModel() {
@@ -119,8 +129,12 @@ class TodayViewModel @Inject constructor(
     private val dayContext: Flow<DayContext> = dates.todayFlow().flatMapLatest { date ->
         combine(workouts.dayByDate(date), plan.schedule, plan.sessions) { day, schedule, sessions ->
             val scheduledId = schedule?.let { ScheduleResolver.sessionIdFor(date, it) }
-            // A day row with a session means the user trained (or switched to) that session.
-            val effectiveId = if (day != null && day.sessionId != null) day.sessionId else scheduledId
+            // A day row with a session means the user trained (or switched to) that session, or chose a rest day.
+            val effectiveId = when (day?.sessionId) {
+                REST_DAY_SESSION_ID -> null
+                null -> scheduledId
+                else -> day.sessionId
+            }
             val next = if (effectiveId == null && schedule != null) {
                 ScheduleResolver.nextTrainingDay(date, schedule)?.let { (nextDate, id) ->
                     val name = sessions.firstOrNull { it.id == id }?.name ?: return@let null
@@ -190,8 +204,22 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch { then(plan.ensureLibraryExercise(item)) }
     }
 
+    /** Turns today into a rest day, even if the schedule has a session. */
+    fun switchToRestDay() = switchSession(REST_DAY_SESSION_ID)
+
     fun switchSession(sessionId: String?) {
         viewModelScope.launch { workouts.setSessionForDate(state.value.date, sessionId) }
+    }
+
+    /** Ends today's workout: every planned exercise not logged yet is marked skipped. */
+    fun finishWorkout() {
+        val s = state.value
+        val session = s.session ?: return
+        val remaining = s.exercises.filter { !it.isExtra && !it.isHandled }
+        restTimer.stop()
+        viewModelScope.launch {
+            remaining.forEach { workouts.skip(s.date, it.exercise.id, session.id) }
+        }
     }
 
     fun dismissWarmup() {
@@ -226,6 +254,7 @@ class TodayViewModel @Inject constructor(
                 todaySummary = today?.sets?.takeIf { it.isNotEmpty() }?.let { summarizeSets(exercise.type, it, unit) },
                 todayPain = today?.entry?.painFlag == true,
                 todayHasPr = today?.sets?.any { it.isPr } == true,
+                todaySetCount = today?.takeIf { it.entry.status == EntryStatus.DONE }?.sets?.size ?: 0,
                 isExtra = isExtra,
             )
         }

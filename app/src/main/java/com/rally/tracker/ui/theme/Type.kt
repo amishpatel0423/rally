@@ -18,10 +18,13 @@ val Inter = FontFamily(
 
 /** The five spec type styles. */
 object RallyType {
-    val LargeTitle = TextStyle(
+    private val LargeTitleBase = TextStyle(
         fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 41.sp,
-        letterSpacing = (-0.02).em, color = RallyColors.TextPrimary,
+        letterSpacing = (-0.02).em,
     )
+
+    /** Colour follows the current light or dark palette. */
+    val LargeTitle: TextStyle get() = LargeTitleBase.copy(color = RallyColors.TextPrimary)
     val Title = TextStyle(
         fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp,
         letterSpacing = (-0.01).em,
@@ -34,10 +37,12 @@ object RallyType {
         fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp,
         letterSpacing = (-0.01).em,
     )
-    val Caption = TextStyle(
+    private val CaptionBase = TextStyle(
         fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp,
-        color = RallyColors.TextSecondaryAccessible,
     )
+
+    /** Secondary text; colour follows the current light or dark palette. */
+    val Caption: TextStyle get() = CaptionBase.copy(color = RallyColors.TextSecondaryAccessible)
 
     /** Label for filled buttons. Bold 19sp counts as "large text" for WCAG (3:1 on accent fills). */
     val Button = TextStyle(
@@ -45,7 +50,8 @@ object RallyType {
     )
 }
 
-val RallyMaterialTypography = Typography(
+/** Built per palette so text colours match light or dark mode. */
+fun rallyMaterialTypography() = Typography(
     displayLarge = RallyType.LargeTitle,
     displayMedium = RallyType.LargeTitle,
     displaySmall = RallyType.LargeTitle.copy(fontSize = 28.sp, lineHeight = 34.sp),

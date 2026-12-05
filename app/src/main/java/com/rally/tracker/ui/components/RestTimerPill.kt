@@ -67,7 +67,7 @@ fun RestTimerPill(timer: RestTimerState?, onAddTime: () -> Unit, onStop: () -> U
                 .padding(bottom = Spacing.m)
                 .shadow(10.dp, RallyShapes.Pill)
                 .clip(RallyShapes.Pill)
-                .background(RallyColors.TextPrimary)
+                .background(if (RallyColors.palette.isDark) RallyColors.SurfaceHigh else RallyColors.TextPrimary)
                 .heightIn(min = 52.dp)
                 .padding(start = Spacing.l, end = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
@@ -76,7 +76,7 @@ fun RestTimerPill(timer: RestTimerState?, onAddTime: () -> Unit, onStop: () -> U
             Icon(Icons.Rounded.Timer, contentDescription = null, tint = RallyColors.Mint, modifier = Modifier.size(20.dp))
             Text(
                 "Rest  $label",
-                style = RallyType.Headline.copy(color = RallyColors.Surface, fontFeatureSettings = "tnum"),
+                style = RallyType.Headline.copy(color = if (RallyColors.palette.isDark) RallyColors.TextPrimary else RallyColors.Surface, fontFeatureSettings = "tnum"),
                 modifier = Modifier.semantics { contentDescription = "Rest timer, $seconds seconds left" },
             )
             Text(

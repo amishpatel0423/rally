@@ -41,6 +41,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setUnit(unit: WeightUnit) = viewModelScope.launch { settings.setUnit(unit) }
 
+    fun setThemeMode(mode: com.rally.tracker.data.prefs.ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
+
     fun setRestSeconds(seconds: Int) = viewModelScope.launch { settings.setRestSeconds(seconds) }
 
     fun setRestTimerEnabled(enabled: Boolean) = viewModelScope.launch { settings.setRestTimerEnabled(enabled) }

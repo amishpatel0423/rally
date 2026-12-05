@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,11 +23,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -59,9 +63,9 @@ import kotlinx.coroutines.delay
 private const val YT_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
 
 /**
- * Shows and controls whatever is playing (YouTube Music, Spotify, ...). With notification access
- * it shows the song, artist and cover and talks to the player directly; without it, it falls back
- * to media keys, which need no permission.
+ * The music bar at the top of Today: shows and controls whatever is playing (YouTube Music,
+ * Spotify, ...), and opens YouTube Music when tapped. With notification access it shows the song,
+ * artist and cover and talks to the player directly; without it, the buttons send media keys.
  */
 @Composable
 fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
@@ -85,36 +89,48 @@ fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
     val track = nowPlaying
     val playing = track?.playing ?: keyPlaying
 
-    RallyCard(modifier = modifier, contentPadding = PaddingValues(start = Spacing.l, end = Spacing.s, top = Spacing.m, bottom = Spacing.m)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Row(
-                Modifier.weight(1f).clickable(role = Role.Button) {
-                    if (track != null) track.openPlayer(context) else openYouTubeMusic(context, null)
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            ) {
-                AlbumArt(track)
-                Column(Modifier.weight(1f)) {
-                    if (track != null) {
-                        Text(track.title ?: "Unknown song", style = RallyType.Headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            track.artist ?: if (playing) "Playing" else "Paused",
-                            style = RallyType.Caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Text(if (playing) "Music · playing" else "Music", style = RallyType.Headline)
-                        Text("Open YouTube Music", style = RallyType.Caption.copy(color = RallyColors.SkyInk))
-                    }
-                }
+    RallyCard(modifier = modifier) {
+        // Tapping the song area always opens YouTube Music.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClickLabel = "Open YouTube Music") { openYouTubeMusic(context, null) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            AlbumArt(track)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (track != null) (if (playing) "NOW PLAYING" else "PAUSED") else "MUSIC",
+                    style = RallyType.Caption.copy(color = Accent.Coral.ink, fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                    track?.title ?: if (playing) "Music is playing" else "Play something",
+                    style = RallyType.Headline,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    track?.artist ?: "Tap to open YouTube Music",
+                    style = RallyType.Caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = RallyColors.TextSecondary, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.size(Spacing.s))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xl, Alignment.CenterHorizontally),
+        ) {
             MediaButton(Icons.Rounded.SkipPrevious, "Previous track") {
                 if (track != null) track.previous() else audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(accent.color),
+                Modifier.size(64.dp).clip(CircleShape).background(Accent.Coral.color),
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(onClick = {
@@ -123,11 +139,12 @@ fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
                         keyPlaying -> { audio?.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE); keyPlaying = false }
                         audio != null -> { audio.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); keyPlaying = true }
                     }
-                }) {
+                }, modifier = Modifier.size(64.dp)) {
                     Icon(
                         if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (playing) "Pause" else "Play",
-                        tint = accent.onColor,
+                        tint = Accent.Coral.onColor,
+                        modifier = Modifier.size(32.dp),
                     )
                 }
             }
@@ -140,9 +157,9 @@ fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
                 "Show the song and cover",
                 style = RallyType.Caption.copy(color = RallyColors.SkyInk),
                 modifier = Modifier
-                    .padding(start = 56.dp)
+                    .align(Alignment.CenterHorizontally)
                     .clickable(role = Role.Button) { NowPlaying.requestAccess(context) }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 6.dp, horizontal = Spacing.s),
             )
         }
     }
@@ -150,28 +167,28 @@ fun MusicCard(accent: Accent, modifier: Modifier = Modifier) {
 
 @Composable
 private fun AlbumArt(track: NowPlayingInfo?) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     val art = track?.art
+    val size = Modifier.size(80.dp).clip(shape)
     when {
-        art != null -> Image(
-            art.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(48.dp).clip(shape),
-        )
+        art != null -> Image(art.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = size)
         track?.artUri != null -> AsyncImage(
             model = track.artUri,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(48.dp).clip(shape).background(Accent.Coral.tint),
+            modifier = size.background(Accent.Coral.tint),
         )
-        else -> IconBadge(Icons.Rounded.MusicNote, Accent.Coral)
+        else -> Box(size.background(Accent.Coral.tint), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Accent.Coral.ink, modifier = Modifier.size(36.dp))
+        }
     }
 }
 
 @Composable
 private fun MediaButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon, contentDescription = label, tint = RallyColors.TextPrimary) }
+    IconButton(onClick = onClick, modifier = Modifier.size(56.dp)) {
+        Icon(icon, contentDescription = label, tint = RallyColors.TextPrimary, modifier = Modifier.size(32.dp))
+    }
 }
 
 private fun AudioManager.sendMediaKey(code: Int) {

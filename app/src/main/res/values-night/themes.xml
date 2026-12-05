@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rally_background">#000000</color>
+
+    <!-- Startup window in system dark mode; Compose takes over with the user's choice. -->
+    <style name="Theme.Rally" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/rally_background</item>
+        <item name="android:colorAccent">@color/rally_sky</item>
+    </style>
+</resources>
