@@ -6,6 +6,11 @@
 
 **[⬇ Download the latest APK](https://github.com/amishpatel0423/rally/releases/latest)** (Android 8.0 or newer). On the phone, open the APK and allow **Install unknown apps** when asked. See [section 3.3](#33-install).
 
+### New in 1.5
+
+- **Blood pressure**: on **Progress**, tap **Take a reading** and enter up to 3 readings (systolic, diastolic, optional pulse) taken a minute apart. Rally saves the average, colour-codes it with the AHA/ACC ranges (Low, Normal, Elevated, High stage 1 or 2, Very high) and charts systolic and diastolic over time. Add your age in **Settings › Health** to see which ranges apply to you. It's a guide, not medical advice.
+- **Habit calendar**: a month view of your habits. See every habit together (a filled day means everything was done, a ring means some was) or pick one habit to see its done, part-way and missed days, this month's completion, current streak and best streak. Tap a day to see what you did, or tick off a habit you forgot to log. Open it from **Plan › Habits › Calendar** or the calendar icon on the Habits card on Today.
+
 ### New in 1.3
 
 - **Habits with reminders**: build habits like meditating, reading or drinking water. Choose the days, how many times a day counts as done, and when to be reminded: at set times or every few hours between two times. Tick them off on Today, or tap **Done** on the reminder itself. Streaks keep count.
