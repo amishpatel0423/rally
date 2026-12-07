@@ -1,5 +1,6 @@
 package com.rally.tracker.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -73,6 +74,13 @@ data class ScheduleEntity(
     val rotationOrder: List<String>,
     /** yyyy-MM-dd; day 0 of the rotation. */
     val rotationStartDate: String,
+    /**
+     * yyyy-MM-dd from which [shiftOffset] applies. Set when the user switches a day's session, so the
+     * following training days carry on in sequence from it. Added in schema 4.
+     */
+    val shiftFromDate: String? = null,
+    /** How many places along the session cycle each training day moves, from [shiftFromDate] on. */
+    @ColumnInfo(defaultValue = "0") val shiftOffset: Int = 0,
 )
 
 /** Stored as a day's [WorkoutDayEntity.sessionId] when the user turns a training day into a rest day. */

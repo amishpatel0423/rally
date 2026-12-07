@@ -222,6 +222,10 @@ fun LogSheetContent(
                 }
             }
 
+            if (state.restoredDraft) {
+                Text("Picked up where you left off. Tap Save to log these sets.", style = RallyType.Caption)
+            }
+
             // Set rows
             state.rows.forEachIndexed { index, row ->
                 SetRowView(

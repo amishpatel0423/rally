@@ -44,7 +44,7 @@ abstract class RallyDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "rally.db"
 
         /**
@@ -79,6 +79,13 @@ abstract class RallyDatabase : RoomDatabase() {
                     )
                     db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_checks_date` ON `habit_checks` (`date`)")
                     seedPhysio(db)
+                }
+            },
+            // 4: switching a day's session shifts the rest of the plan along the sequence.
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE schedule ADD COLUMN shiftFromDate TEXT")
+                    db.execSQL("ALTER TABLE schedule ADD COLUMN shiftOffset INTEGER NOT NULL DEFAULT 0")
                 }
             },
         )

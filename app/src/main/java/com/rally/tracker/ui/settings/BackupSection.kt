@@ -98,7 +98,7 @@ fun BackupSection(snackbarHostState: SnackbarHostState, viewModel: BackupViewMod
             )
         }
         Text(
-            "Android also backs Rally up to your Google account automatically, so a new phone restores it.",
+            "Save a copy yourself, or bring in workouts from another app.",
             style = RallyType.Caption,
             modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
         )

@@ -12,6 +12,7 @@ import com.rally.tracker.data.db.RallyDatabase
 import com.rally.tracker.data.db.SetLogEntity
 import com.rally.tracker.data.db.WorkoutDayEntity
 import com.rally.tracker.domain.PrDetector
+import com.rally.tracker.domain.ScheduleResolver
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -72,10 +73,18 @@ class WorkoutRepository @Inject constructor(
 
     fun doneEntriesForExercise(exerciseId: String): Flow<List<DatedEntry>> = dao.observeDoneEntriesForExercise(exerciseId)
 
-    /** Records which session was trained on [date] ("Switch session"). */
+    /**
+     * Records which session was trained on [date] ("Switch session"). For today or a later day, the
+     * schedule also shifts so the following training days carry on in sequence from the switch.
+     */
     suspend fun setSessionForDate(date: LocalDate, sessionId: String?) {
         db.withTransaction {
             val existing = dao.getDayByDate(date.toString())
+            if (existing != null && existing.sessionId == sessionId) return@withTransaction
+            val schedule = planDao.getSchedule()
+            if (sessionId != null && schedule != null && !date.isBefore(dates.today())) {
+                ScheduleResolver.withSwitch(date, sessionId, schedule)?.let { planDao.upsertSchedule(it) }
+            }
             if (existing == null) {
                 dao.insertDay(WorkoutDayEntity(UUID.randomUUID().toString(), date.toString(), sessionId, ""))
             } else {

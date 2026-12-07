@@ -11,7 +11,11 @@ import com.rally.tracker.data.db.RallyDatabase
 import com.rally.tracker.di.AppModule
 import com.rally.tracker.di.ApplicationScope
 import com.rally.tracker.di.BindingsModule
+import com.rally.tracker.data.backup.drive.DriveApi
+import com.rally.tracker.data.backup.drive.DriveAuthorizer
 import com.rally.tracker.testutil.FakeDates
+import com.rally.tracker.testutil.FakeDriveApi
+import com.rally.tracker.testutil.FakeDriveAuthorizer
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,4 +58,12 @@ object TestAppModule {
     @Provides
     @Singleton
     fun notifier(): DataChangeNotifier = DataChangeNotifier {}
+
+    @Provides
+    @Singleton
+    fun driveApi(): DriveApi = FakeDriveApi()
+
+    @Provides
+    @Singleton
+    fun driveAuthorizer(): DriveAuthorizer = FakeDriveAuthorizer()
 }

@@ -212,6 +212,8 @@ fun SettingsScreen(
 
             item { ConnectionsSection(snackbarHostState, onOpenCoach) }
 
+            item { DriveBackupSection(snackbarHostState) }
+
             item { BackupSection(snackbarHostState) }
 
             // About

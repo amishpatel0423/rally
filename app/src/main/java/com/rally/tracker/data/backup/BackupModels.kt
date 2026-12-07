@@ -77,6 +77,8 @@ data class BSchedule(
     val days: Map<String, String> = emptyMap(),
     val rotationOrder: List<String>,
     val rotationStartDate: String,
+    val shiftFromDate: String? = null,
+    val shiftOffset: Int = 0,
 )
 
 @Serializable data class BSwap(val exerciseId: String, val alternativeExerciseId: String)
@@ -146,6 +148,8 @@ fun ScheduleEntity.toBackup() = BSchedule(
     ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap(),
     rotationOrder = rotationOrder,
     rotationStartDate = rotationStartDate,
+    shiftFromDate = shiftFromDate,
+    shiftOffset = shiftOffset,
 )
 fun BSchedule.toEntity() = ScheduleEntity(
     mode = runCatching { ScheduleMode.valueOf(mode) }.getOrDefault(ScheduleMode.FIXED),
@@ -158,6 +162,8 @@ fun BSchedule.toEntity() = ScheduleEntity(
     sundaySessionId = days["sunday"],
     rotationOrder = rotationOrder,
     rotationStartDate = rotationStartDate,
+    shiftFromDate = shiftFromDate,
+    shiftOffset = shiftOffset,
 )
 
 fun SwapSuggestionEntity.toBackup() = BSwap(exerciseId, alternativeExerciseId)

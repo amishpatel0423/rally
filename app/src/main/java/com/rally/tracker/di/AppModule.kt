@@ -9,6 +9,10 @@ import androidx.room.Room
 import com.rally.tracker.data.DataChangeNotifier
 import com.rally.tracker.data.DateProvider
 import com.rally.tracker.data.SystemDateProvider
+import com.rally.tracker.data.backup.drive.DriveApi
+import com.rally.tracker.data.backup.drive.DriveAuthorizer
+import com.rally.tracker.data.backup.drive.GoogleDriveAuthorizer
+import com.rally.tracker.data.backup.drive.RestDriveApi
 import com.rally.tracker.data.db.RallyDatabase
 import com.rally.tracker.widget.WidgetDataChangeNotifier
 import dagger.Binds
@@ -57,4 +61,10 @@ abstract class BindingsModule {
 
     @Binds
     abstract fun bindDataChangeNotifier(impl: WidgetDataChangeNotifier): DataChangeNotifier
+
+    @Binds
+    abstract fun bindDriveApi(impl: RestDriveApi): DriveApi
+
+    @Binds
+    abstract fun bindDriveAuthorizer(impl: GoogleDriveAuthorizer): DriveAuthorizer
 }

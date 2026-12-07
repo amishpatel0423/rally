@@ -130,7 +130,8 @@ class ScheduleViewModel @Inject constructor(
 
     private fun update(transform: (ScheduleEntity) -> ScheduleEntity) {
         val current = state.value.schedule ?: return
-        val next = transform(current)
+        // Editing the schedule starts it afresh: earlier session switches no longer shift it.
+        val next = transform(current).copy(shiftFromDate = null, shiftOffset = 0)
         _pending.value = next
         viewModelScope.launch {
             plan.updateSchedule(next)

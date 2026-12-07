@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.rally.tracker.data.db.EntryStatus
 import com.rally.tracker.data.db.ExerciseEntity
 import com.rally.tracker.data.db.ExerciseType
+import com.rally.tracker.data.prefs.DraftSet
+import com.rally.tracker.data.prefs.LogDraft
+import com.rally.tracker.data.prefs.LogDraftStore
 import com.rally.tracker.data.prefs.SettingsRepository
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.data.repo.SaveResult
@@ -27,7 +30,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,7 +69,15 @@ data class LogSheetState(
     val wasSkipped: Boolean = false,
     val error: String? = null,
     val saving: Boolean = false,
+    /** The rows came back from an unsaved draft rather than the saved entry or the plan. */
+    val restoredDraft: Boolean = false,
 ) {
+    fun toDraft() = LogDraft(
+        sets = rows.map { DraftSet(it.weight, it.reps, it.duration, it.done, it.weightTouched) },
+        note = note,
+        pain = pain,
+    )
+
     val type: ExerciseType get() = exercise?.type ?: ExerciseType.WEIGHT
     val showWeight: Boolean get() = type == ExerciseType.WEIGHT
     val canApplySuggestion: Boolean
@@ -80,6 +95,7 @@ class LogSheetViewModel @AssistedInject constructor(
     private val plan: PlanRepository,
     private val workouts: WorkoutRepository,
     private val settings: SettingsRepository,
+    private val drafts: LogDraftStore,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -94,7 +110,29 @@ class LogSheetViewModel @AssistedInject constructor(
         plan.swaps(args.exerciseId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
-        viewModelScope.launch { load() }
+        viewModelScope.launch {
+            load()
+            autosaveDraft()
+        }
+    }
+
+    /** Keeps what the user types in a draft, so closing the sheet before Save doesn't lose it. */
+    private suspend fun autosaveDraft() {
+        if (_state.value.exercise == null) return
+        _state
+            .map { s -> s.takeUnless { it.saving }?.toDraft() }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .drop(1) // what was just loaded
+            .collect { if (!finished) drafts.put(args.date, args.exerciseId, it) }
+    }
+
+    /** Set once the exercise is saved or skipped, so the draft isn't written back afterwards. */
+    @Volatile private var finished = false
+
+    private fun finish() {
+        finished = true
+        drafts.clear(args.date, args.exerciseId)
     }
 
     private suspend fun load() {
@@ -103,8 +141,11 @@ class LogSheetViewModel @AssistedInject constructor(
         val last = workouts.getLastDoneBefore(args.exerciseId, args.date)
         val existing = workouts.getEntryFor(args.date, args.exerciseId)
         val suggestion = Progression.suggest(exercise, last?.sets, last?.entry?.painFlag == true)
+        val draft = drafts.get(args.date, args.exerciseId)?.takeIf { it.sets.isNotEmpty() }
 
-        val rows: List<SetRow> = if (existing != null && existing.entry.status == EntryStatus.DONE && existing.sets.isNotEmpty()) {
+        val rows: List<SetRow> = if (draft != null) {
+            draft.sets.map { SetRow(it.weight, it.reps, it.duration, it.done, it.weightTouched) }
+        } else if (existing != null && existing.entry.status == EntryStatus.DONE && existing.sets.isNotEmpty()) {
             existing.sets.map { s ->
                 rowFrom(SetTarget(s.weightLb, s.reps, s.seconds), exercise.type, unit).copy(done = true, weightTouched = true)
             }
@@ -127,8 +168,9 @@ class LogSheetViewModel @AssistedInject constructor(
             exercise = exercise,
             unit = unit,
             rows = rows,
-            note = existing?.entry?.note.orEmpty(),
-            pain = existing?.entry?.painFlag == true,
+            note = draft?.note ?: existing?.entry?.note.orEmpty(),
+            pain = draft?.pain ?: (existing?.entry?.painFlag == true),
+            restoredDraft = draft != null,
             lastTime = last?.sets?.takeIf { it.isNotEmpty() }?.let { summarizeSets(exercise.type, it, unit) },
             lastPain = last?.entry?.painFlag == true,
             suggestion = suggestion,
@@ -233,6 +275,7 @@ class LogSheetViewModel @AssistedInject constructor(
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             val result = workouts.saveEntry(args.date, exercise.id, args.sessionId, inputs, s.note, s.pain)
+            finish()
             _state.update { it.copy(saving = false) }
             onDone(LogSheetResult.Saved(result, exercise.name))
         }
@@ -242,6 +285,7 @@ class LogSheetViewModel @AssistedInject constructor(
         val exercise = _state.value.exercise ?: return
         viewModelScope.launch {
             workouts.skip(args.date, exercise.id, args.sessionId, _state.value.note)
+            finish()
             onDone(LogSheetResult.Skipped)
         }
     }

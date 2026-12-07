@@ -55,7 +55,7 @@ class MigrationTest {
             .build()
         try {
             val sql = room.openHelper.writableDatabase
-            assertEquals(3, sql.version)
+            assertEquals(RallyDatabase.VERSION, sql.version)
             sql.query("SELECT place FROM workout_days WHERE id = 'd1'").use { c ->
                 c.moveToFirst()
                 assertEquals("Gym", c.getString(0))
@@ -63,6 +63,28 @@ class MigrationTest {
             assertEquals(SeedPlan.physioItems.map { it.key }, room.metricsDao().physioItems().map { it.key })
             assertEquals(1, room.backupDao().physioChecks().size)
             assertEquals(emptyList<HabitEntity>(), room.habitDao().observeHabits().first())
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test fun `3 to 4 keeps the schedule and starts it unshifted`() = runTest {
+        createAtVersion(DB, 3) {
+            execSQL(
+                "INSERT INTO schedule (id, mode, mondaySessionId, tuesdaySessionId, wednesdaySessionId, thursdaySessionId, " +
+                    "fridaySessionId, saturdaySessionId, sundaySessionId, rotationOrder, rotationStartDate) " +
+                    "VALUES (0, 'FIXED', 'a', 'b', NULL, NULL, NULL, NULL, NULL, 'a,b', '2026-12-01')",
+            )
+        }
+        val room = Room.databaseBuilder(context, RallyDatabase::class.java, DB)
+            .addMigrations(*RallyDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val schedule = room.planDao().getSchedule()!!
+            assertEquals("a", schedule.mondaySessionId)
+            assertEquals(null, schedule.shiftFromDate)
+            assertEquals(0, schedule.shiftOffset)
         } finally {
             room.close()
         }

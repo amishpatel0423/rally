@@ -112,6 +112,15 @@ If you set up a release keystore (see section 3), the `Variant: release` section
 
 4. Rebuild and run. The ID reaches the code as `BuildConfig.GOOGLE_WEB_CLIENT_ID`; it's never hard-coded.
 
+### 2.5 Turn on Google Drive backup (optional)
+
+**Settings › Google Drive** keeps a copy of your data in your own Google Drive. It uses the same Android client as sign-in, plus two more steps in the same Cloud project:
+
+1. Go to **APIs & Services › Library**, search for **Google Drive API** and click **Enable**.
+2. Go to **Google Auth Platform › Data access**, click **Add or remove scopes**, and add `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration data in your Google Drive"). Click **Save**.
+
+Rally only gets the hidden app folder. It can't see any other files in your Drive, and the backup doesn't show up in your Drive's file list.
+
 **Troubleshooting**
 
 - **"No Google account is available on this phone"**: add a Google account in the phone's Settings first.
@@ -165,14 +174,22 @@ If you set up Google sign-in, add the **release** SHA-1 as a second Android OAut
 | Workouts, plan, schedule, body log, physio exercises and checks, habits | Room (SQLite) database `rally.db` in the app's private storage |
 | Profile (name, email, photo URL, Google ID) and settings (units, rest timer, reminders) | Jetpack DataStore, `files/datastore/rally_prefs.preferences_pb` |
 | Claude API key, saved gym location | Private SharedPreferences `rally_device`. These are **not** included in Android backups or JSON exports. |
+| Unsaved Log sheet input, Drive backup switch and last backup time | Private SharedPreferences `rally_log_drafts` and `rally_drive`, also left out of backups |
 
 Rally has no server of its own. The Google profile is only used for display. The app goes online only for the following:
 
 - **Exercise photos** for database exercises, which load from GitHub (raw.githubusercontent.com).
 - **Ask Claude**: only when you send a question. It sends your question, your plan and the last 8 weeks of workouts to the Anthropic API, using your own key.
 - **Place names** for location tagging, which come from Android's built-in geocoder. Location is checked only while Rally is open; there is no background tracking.
+- **Google Drive backup**, when you turn it on: uploads your backup file to the hidden app folder in your own Drive.
 
-**Automatic backup (new phone or reinstall).** Rally turns on Android Auto Backup for the database and DataStore. Android uploads it to your Google account's backup storage, usually about once a day when the phone is idle, charging and on Wi-Fi. When you set up a new phone with the same Google account, or reinstall Rally, the data is restored automatically. Check that **Settings › System › Backup › Backup by Google One** is on.
+**Google Drive backup (recommended).** Turn on **Settings › Google Drive › Back up to Google Drive** (set up in section 2.5). The phone stays the main copy, so Rally works fully offline. About two minutes after anything changes, Rally uploads `rally-backup.json` (the same format as the manual JSON export) to the hidden app folder in your Drive, as soon as you're online. The settings row shows when it last backed up.
+
+- **New phone**: sign in with Google and Rally offers to restore from Drive. Or turn on Drive backup in Settings: if Rally finds a backup there, it asks whether to **Merge** it, **Replace** this phone's data with it, or **Keep this phone's** (which makes this phone's data the new backup).
+- There's one backup per Google account, and each upload replaces it. It's a backup, not live sync. If you log on two phones at once, the one that uploads last wins.
+- The Drive switch is stored on the phone only (SharedPreferences `rally_drive`), so a new phone never uploads over your backup before asking.
+
+**Android Auto Backup (fallback).** Rally also turns on Android Auto Backup for the database and DataStore. Android uploads it to your Google account's backup storage, usually about once a day when the phone is idle, charging and on Wi-Fi. When you set up a new phone with the same Google account, or reinstall Rally, the data is restored automatically. Check that **Settings › System › Backup › Backup by Google One** is on.
 
 To test it right away with USB debugging on:
 

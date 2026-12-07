@@ -62,6 +62,7 @@ import com.rally.tracker.ui.habits.HabitsScreen
 import com.rally.tracker.ui.habits.HabitEditorScreen
 import com.rally.tracker.ui.plan.SessionEditorScreen
 import com.rally.tracker.ui.progress.ProgressScreen
+import com.rally.tracker.ui.settings.DriveRestoreOffer
 import com.rally.tracker.ui.settings.SettingsScreen
 import com.rally.tracker.ui.showcase.ThemeShowcaseScreen
 import com.rally.tracker.ui.theme.RallyColors
@@ -132,6 +133,8 @@ fun RallyRoot(mainViewModel: MainViewModel) {
             }
         }
     }
+
+    DriveRestoreOffer(snackbarHostState)
 
     Scaffold(
         containerColor = RallyColors.Background,

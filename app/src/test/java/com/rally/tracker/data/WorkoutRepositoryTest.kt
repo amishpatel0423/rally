@@ -2,6 +2,7 @@ package com.rally.tracker.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rally.tracker.data.db.EntryStatus
+import com.rally.tracker.data.db.REST_DAY_SESSION_ID
 import com.rally.tracker.data.db.RallyDatabase
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.data.repo.SetInput
@@ -116,6 +117,24 @@ class WorkoutRepositoryTest {
         assertEquals(1, summary.skippedCount)
         assertEquals(2, summary.setCount)
         assertEquals(2000.0, summary.volumeLb, 0.0)
+    }
+
+    @Test fun switchingTodayShiftsTheRestOfThePlan() = runTest {
+        // Today (Fri 2026-12-04) is Full Body; train Lower instead.
+        workouts.setSessionForDate(dates.date, SeedPlan.LOWER)
+        assertEquals(SeedPlan.UPPER_B, plan.scheduledSessionId(LocalDate.of(2026, 12, 7)))
+        assertEquals(SeedPlan.FULL_BODY, plan.scheduledSessionId(LocalDate.of(2026, 12, 8)))
+    }
+
+    @Test fun switchingAPastDayLeavesThePlanAlone() = runTest {
+        workouts.setSessionForDate(LocalDate.of(2026, 12, 1), SeedPlan.UPPER_B)
+        assertEquals(SeedPlan.UPPER_A, plan.scheduledSessionId(LocalDate.of(2026, 12, 7)))
+    }
+
+    @Test fun choosingRestTwiceOnlyPushesOnce() = runTest {
+        workouts.setSessionForDate(dates.date, REST_DAY_SESSION_ID)
+        workouts.setSessionForDate(dates.date, REST_DAY_SESSION_ID)
+        assertEquals(SeedPlan.FULL_BODY, plan.scheduledSessionId(LocalDate.of(2026, 12, 7)))
     }
 
     @Test fun resetPlanKeepsWorkouts() = runTest {

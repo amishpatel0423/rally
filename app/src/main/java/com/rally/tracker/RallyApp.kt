@@ -3,6 +3,7 @@ package com.rally.tracker
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.rally.tracker.data.backup.drive.DriveBackupScheduler
 import com.rally.tracker.data.library.ExerciseLibrary
 import com.rally.tracker.data.prefs.SettingsRepository
 import com.rally.tracker.data.repo.PlanRepository
@@ -32,6 +33,8 @@ class RallyApp : Application(), Configuration.Provider {
 
     @Inject lateinit var habitReminders: HabitReminderScheduler
 
+    @Inject lateinit var driveBackupScheduler: DriveBackupScheduler
+
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope
 
@@ -49,6 +52,8 @@ class RallyApp : Application(), Configuration.Provider {
             val settings = settingsRepository.currentSettings()
             if (settings.reminderEnabled) reminderScheduler.schedule(settings.reminderHour, settings.reminderMinute)
         }
+        // Back up to Google Drive shortly after data changes, when that's switched on.
+        appScope.launch { driveBackupScheduler.watchForChanges() }
         // Keep the habit reminder alarm in step with the habits (edits, deletes and restores).
         appScope.launch {
             habitRepository.habits.distinctUntilChanged().collect { habitReminders.reschedule(it) }
