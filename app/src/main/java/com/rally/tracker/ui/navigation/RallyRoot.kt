@@ -59,6 +59,7 @@ import com.rally.tracker.ui.plan.PlanScreen
 import com.rally.tracker.ui.plan.ScheduleScreen
 import com.rally.tracker.ui.plan.PhysioEditorScreen
 import com.rally.tracker.ui.habits.HabitsScreen
+import com.rally.tracker.ui.habits.HabitCalendarScreen
 import com.rally.tracker.ui.habits.HabitEditorScreen
 import com.rally.tracker.ui.plan.SessionEditorScreen
 import com.rally.tracker.ui.progress.ProgressScreen
@@ -168,6 +169,7 @@ fun RallyRoot(mainViewModel: MainViewModel) {
                     pendingExerciseId = pendingExerciseId,
                     onPendingConsumed = mainViewModel::consumePendingExercise,
                     onOpenHabits = { navController.navigate(HabitsRoute) },
+                    onOpenHabitCalendar = { navController.navigate(HabitCalendarRoute) },
                 )
             }
             composable<HistoryRoute> {
@@ -203,8 +205,10 @@ fun RallyRoot(mainViewModel: MainViewModel) {
                     onBack = { navController.popBackStack() },
                     onOpenHabit = { navController.navigate(HabitEditorRoute(habitId = it)) },
                     onNewHabit = { navController.navigate(HabitEditorRoute(template = it)) },
+                    onOpenCalendar = { navController.navigate(HabitCalendarRoute) },
                 )
             }
+            composable<HabitCalendarRoute> { HabitCalendarScreen(onBack = { navController.popBackStack() }) }
             composable<HabitEditorRoute> { HabitEditorScreen(onBack = { navController.popBackStack() }) }
             composable<SettingsRoute> {
                 SettingsScreen(

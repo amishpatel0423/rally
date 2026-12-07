@@ -92,4 +92,28 @@ class HabitScheduleTest {
         assertEquals("Every hour", intervalLabel(60))
         assertEquals("Every 30 min", intervalLabel(30))
     }
+
+    @Test fun `best streak finds the longest run and skips days off`() {
+        val weekdays = habit(days = 0b0011111)
+        // Mon 23 Nov – Fri 27 Nov done (5), Mon 30 Nov missed, Tue 1 – Thu 3 Dec done (3).
+        val done = (23..27).map { LocalDate.of(2026, 11, it) } + (1..3).map { LocalDate.of(2026, 12, it) }
+        val counts = done.associateWith { 1 }
+        assertEquals(5, bestStreak(weekdays, counts, monday))
+        assertEquals(0, bestStreak(weekdays, emptyMap(), monday))
+        // The weekend between two done weeks doesn't break it.
+        val twoWeeks = ((23..27).map { LocalDate.of(2026, 11, it) } + (30..30).map { LocalDate.of(2026, 11, it) }).associateWith { 1 }
+        assertEquals(6, bestStreak(weekdays, twoWeeks, monday))
+    }
+
+    @Test fun `day status for the calendar`() {
+        val water = habit(target = 8)
+        val created = LocalDate.of(2026, 12, 1)
+        assertEquals(HabitDayStatus.DONE, habitDayStatus(water, 8, monday.minusDays(1), monday, created))
+        assertEquals(HabitDayStatus.PARTIAL, habitDayStatus(water, 3, monday.minusDays(1), monday, created))
+        assertEquals(HabitDayStatus.MISSED, habitDayStatus(water, 0, monday.minusDays(1), monday, created))
+        assertEquals(HabitDayStatus.PENDING, habitDayStatus(water, 0, monday, monday, created))
+        assertEquals(HabitDayStatus.NOT_DUE, habitDayStatus(water, 0, LocalDate.of(2026, 11, 20), monday, created))
+        val weekdays = habit(days = 0b0011111)
+        assertEquals(HabitDayStatus.NOT_DUE, habitDayStatus(weekdays, 0, LocalDate.of(2026, 12, 6), monday, created))
+    }
 }

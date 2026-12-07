@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AlarmOn
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -62,6 +63,7 @@ import com.rally.tracker.domain.reminderSummary
 import com.rally.tracker.notifications.HabitReminderScheduler
 import com.rally.tracker.notifications.Notifications
 import com.rally.tracker.ui.components.GroupRow
+import com.rally.tracker.ui.components.IconBadge
 import com.rally.tracker.ui.components.LargeTitleScaffold
 import com.rally.tracker.ui.components.LinkButton
 import com.rally.tracker.ui.components.PrimaryButton
@@ -82,6 +84,7 @@ fun HabitsScreen(
     onBack: () -> Unit,
     onOpenHabit: (String) -> Unit,
     onNewHabit: (templateIndex: Int) -> Unit,
+    onOpenCalendar: () -> Unit = {},
     viewModel: HabitsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -94,6 +97,17 @@ fun HabitsScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
         ) {
             if (anyReminders) item { ReminderAccessCard() }
+            if (state.rows.isNotEmpty()) {
+                item(key = "calendar") {
+                    RallyCard(contentPadding = PaddingValues(0.dp), onClick = onOpenCalendar, onClickLabel = "Open habit calendar") {
+                        GroupRow(
+                            title = "Calendar",
+                            subtitle = "See your month, streaks and days you missed",
+                            leading = { IconBadge(Icons.Rounded.CalendarMonth, Accent.Mint) },
+                        ) { Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = RallyColors.TextSecondary) }
+                    }
+                }
+            }
             if (!state.loading && state.rows.isEmpty()) {
                 item {
                     RallyCard {
@@ -150,7 +164,12 @@ fun HabitsScreen(
  * Habits due today, on the Today screen. With no habits yet it invites the user to add one.
  */
 @Composable
-fun TodayHabitsCard(onManage: () -> Unit, modifier: Modifier = Modifier, viewModel: HabitsViewModel = hiltViewModel()) {
+fun TodayHabitsCard(
+    onManage: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenCalendar: (() -> Unit)? = null,
+    viewModel: HabitsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     if (state.loading) return
@@ -163,6 +182,11 @@ fun TodayHabitsCard(onManage: () -> Unit, modifier: Modifier = Modifier, viewMod
         ) {
             Text("Habits", style = RallyType.Headline, modifier = Modifier.weight(1f))
             if (today.isNotEmpty()) Text("${today.count { it.done }}/${today.size}", style = RallyType.Caption)
+            if (state.rows.isNotEmpty() && onOpenCalendar != null) {
+                IconButton(onClick = onOpenCalendar) {
+                    Icon(Icons.Rounded.CalendarMonth, contentDescription = "Habit calendar", tint = RallyColors.SkyInk)
+                }
+            }
             LinkButton(if (state.rows.isEmpty()) "Add" else "Manage", onManage)
         }
         when {
@@ -245,7 +269,7 @@ private fun StreakText(row: HabitRow) {
 }
 
 @Composable
-private fun EmojiBadge(emoji: String, accent: Accent, size: Dp = 44.dp) {
+internal fun EmojiBadge(emoji: String, accent: Accent, size: Dp = 44.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(accent.tint), contentAlignment = Alignment.Center) {
         Text(emoji, fontSize = (size.value * 0.5f).sp)
     }

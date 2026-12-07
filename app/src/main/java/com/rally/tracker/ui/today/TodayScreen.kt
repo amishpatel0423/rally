@@ -100,6 +100,7 @@ fun TodayScreen(
     pendingExerciseId: String?,
     onPendingConsumed: () -> Unit,
     onOpenHabits: () -> Unit = {},
+    onOpenHabitCalendar: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -150,7 +151,7 @@ fun TodayScreen(
             onDismissWarmup = viewModel::dismissWarmup,
             onTogglePhysio = viewModel::togglePhysio,
             place = place,
-            habits = { modifier -> TodayHabitsCard(onManage = onOpenHabits, modifier = modifier) },
+            habits = { modifier -> TodayHabitsCard(onManage = onOpenHabits, modifier = modifier, onOpenCalendar = onOpenHabitCalendar) },
         )
     }
 

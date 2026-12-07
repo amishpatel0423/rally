@@ -24,6 +24,7 @@ import kotlinx.serialization.Serializable
 /** [habitId] null makes a new habit, optionally from [template] (an index into the habit ideas). */
 @Serializable data class HabitEditorRoute(val habitId: String? = null, val template: Int = -1)
 @Serializable data object PhysioEditorRoute
+@Serializable data object HabitCalendarRoute
 
 enum class Tab(val route: Any, val label: String, val icon: ImageVector) {
     Today(TodayRoute, "Today", Icons.Rounded.Today),

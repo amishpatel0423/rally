@@ -229,6 +229,7 @@ Weights are always stored in pounds and converted for display when you choose kg
   - **Which days**: every day, weekdays, or any days you pick.
   - **Times a day**: 1 for a simple tick, or more for things you count, like 8 glasses of water. Each tap adds one.
   - **Reminders**: **At set times** (add as many times as you like), **Repeat** (for example every 2 hours from 9:00 AM to 9:00 PM), or **Off**.
+  - **Calendar**: **Habits › Calendar**, or the calendar icon on the Today card, shows the month. **All habits** fills a day when everything due was done and draws a ring when only some was. Pick a habit to see just that one, with its streak and best streak. Tap any past day to tick off something you forgot.
 
   A reminder is skipped if the habit is already done that day. Tap **Done** on the notification to tick it off without opening Rally. Reminders keep working after a restart. On Android 12 and newer, tap **Allow** on the "Remind me on time" card so reminders arrive on the minute; without it Android may deliver them up to 10 minutes late.
 - **Physio exercises**: **Plan › Physio exercises** holds your daily checklist. Tap an exercise to edit or remove it, use the arrows to reorder, and tap **Add physio exercise** for a new one. The checklist shows on Today and on the widget on rest days.

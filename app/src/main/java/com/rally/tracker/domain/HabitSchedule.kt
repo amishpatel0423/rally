@@ -124,3 +124,43 @@ fun intervalLabel(minutes: Int): String = when {
     minutes < 60 -> "Every $minutes min"
     else -> "Every ${minutes / 60} h ${minutes % 60} min"
 }
+
+/** Longest run of completed due days, up to [today]. Not-due days don't break a run. */
+fun bestStreak(habit: HabitEntity, counts: Map<LocalDate, Int>, today: LocalDate): Int {
+    if (habit.days and ALL_DAYS == 0) return 0
+    val target = habit.targetPerDay.coerceAtLeast(1)
+    val start = counts.keys.filter { (counts[it] ?: 0) >= target }.minOrNull() ?: return 0
+    var best = 0
+    var run = 0
+    var date = start
+    while (!date.isAfter(today)) {
+        if (habit.isDueOn(date)) {
+            if ((counts[date] ?: 0) >= target) {
+                run++
+                best = maxOf(best, run)
+            } else if (date != today) {
+                run = 0
+            }
+        }
+        date = date.plusDays(1)
+    }
+    return best
+}
+
+/** How one day went for one habit, for the calendar. */
+enum class HabitDayStatus { NOT_DUE, DONE, PARTIAL, MISSED, PENDING }
+
+/**
+ * [DONE] hit the target, [PARTIAL] some but not all, [MISSED] a past due day with nothing,
+ * [PENDING] today or later with nothing yet. Days before the habit was created count as not due.
+ */
+fun habitDayStatus(habit: HabitEntity, count: Int, date: LocalDate, today: LocalDate, createdOn: LocalDate): HabitDayStatus {
+    val target = habit.targetPerDay.coerceAtLeast(1)
+    return when {
+        count >= target -> HabitDayStatus.DONE
+        !habit.isDueOn(date) || date.isBefore(createdOn) -> HabitDayStatus.NOT_DUE
+        count > 0 -> HabitDayStatus.PARTIAL
+        date.isBefore(today) -> HabitDayStatus.MISSED
+        else -> HabitDayStatus.PENDING
+    }
+}
