@@ -33,4 +33,13 @@ interface MetricsDao {
 
     @Query("DELETE FROM physio_items WHERE `key` = :key")
     suspend fun deletePhysioItem(key: String)
+
+    @Query("SELECT * FROM bp_checks ORDER BY takenAt")
+    fun observeBloodPressure(): Flow<List<BloodPressureEntity>>
+
+    @Upsert
+    suspend fun upsertBloodPressure(check: BloodPressureEntity)
+
+    @Query("DELETE FROM bp_checks WHERE id = :id")
+    suspend fun deleteBloodPressure(id: String)
 }

@@ -21,6 +21,7 @@ interface BackupDao {
     @Query("SELECT * FROM physio_items") suspend fun physioItems(): List<PhysioItemEntity>
     @Query("SELECT * FROM habits") suspend fun habits(): List<HabitEntity>
     @Query("SELECT * FROM habit_checks") suspend fun habitChecks(): List<HabitCheckEntity>
+    @Query("SELECT * FROM bp_checks") suspend fun bloodPressure(): List<BloodPressureEntity>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertSessions(items: List<SessionEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertExercises(items: List<ExerciseEntity>)
@@ -35,6 +36,7 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPhysioItems(items: List<PhysioItemEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertHabits(items: List<HabitEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertHabitChecks(items: List<HabitCheckEntity>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertBloodPressure(items: List<BloodPressureEntity>)
 
     @Query("DELETE FROM set_logs") suspend fun clearSets()
     @Query("DELETE FROM entries") suspend fun clearEntries()
@@ -49,4 +51,5 @@ interface BackupDao {
     @Query("DELETE FROM physio_items") suspend fun clearPhysioItems()
     @Query("DELETE FROM habit_checks") suspend fun clearHabitChecks()
     @Query("DELETE FROM habits") suspend fun clearHabits()
+    @Query("DELETE FROM bp_checks") suspend fun clearBloodPressure()
 }

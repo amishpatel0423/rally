@@ -55,6 +55,9 @@ fun TrendChart(
     color: Color,
     unitLabel: String,
     modifier: Modifier = Modifier,
+    /** Optional second line drawn over the same dates, such as diastolic under systolic. Same length as [points]. */
+    secondary: List<ChartPoint> = emptyList(),
+    secondaryColor: Color = color,
 ) {
     if (points.size < 2) {
         Box(modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
@@ -66,13 +69,16 @@ fun TrendChart(
         return
     }
     val producer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(points) {
+    LaunchedEffect(points, secondary) {
         producer.runTransaction {
-            lineModel { series(x = points.indices.toList(), y = points.map { it.value }) }
+            lineModel {
+                series(x = points.indices.toList(), y = points.map { it.value })
+                if (secondary.isNotEmpty()) series(x = secondary.indices.toList(), y = secondary.map { it.value })
+            }
         }
     }
-    val minValue = points.minOf { it.value }
-    val maxValue = points.maxOf { it.value }
+    val minValue = (points + secondary).minOf { it.value }
+    val maxValue = (points + secondary).maxOf { it.value }
     val step = niceStep(maxValue - minValue)
     val axisMin = (floor(minValue / step) - 1).coerceAtLeast(0.0) * step
     val axisMax = (ceil(maxValue / step) + 1) * step
@@ -94,6 +100,15 @@ fun TrendChart(
                     ),
                     interpolator = LineCartesianLayer.Interpolator.cubic(),
                 ),
+                *listOfNotNull(
+                    if (secondary.isEmpty()) null else LineCartesianLayer.rememberLine(
+                        fill = remember(secondaryColor) { LineCartesianLayer.LineFill.single(Fill(secondaryColor)) },
+                        pointProvider = LineCartesianLayer.PointProvider.single(
+                            LineCartesianLayer.Point(rememberShapeComponent(Fill(secondaryColor), CircleShape), size = 7.dp),
+                        ),
+                        interpolator = LineCartesianLayer.Interpolator.cubic(),
+                    ),
+                ).toTypedArray(),
             ),
             rangeProvider = remember(axisMin, axisMax) { CartesianLayerRangeProvider.fixed(minY = axisMin, maxY = axisMax) },
         ),

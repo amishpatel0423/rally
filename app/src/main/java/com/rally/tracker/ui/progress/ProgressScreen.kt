@@ -129,6 +129,7 @@ fun ProgressScreen(
             item(key = "body") {
                 BodyCard(state, onAdd = { addingMetric = true }, onDelete = viewModel::deleteBodyMetric)
             }
+            item(key = "bp") { com.rally.tracker.ui.health.BloodPressureCard() }
         }
     }
 

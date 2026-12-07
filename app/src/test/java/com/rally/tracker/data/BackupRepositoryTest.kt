@@ -20,6 +20,7 @@ import com.rally.tracker.testutil.FakeDates
 import com.rally.tracker.testutil.inMemoryDb
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.rally.tracker.domain.BpReading
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +71,8 @@ class BackupRepositoryTest {
         workouts.saveEntry(LocalDate.of(2026, 12, 3), row, SeedPlan.UPPER_A, listOf(SetInput(70.0, 10, null)), "", true)
         workouts.skip(LocalDate.of(2026, 12, 3), chest, SeedPlan.UPPER_A)
         metrics.addBodyMetric(LocalDate.of(2026, 12, 1), 180.0, 34.0)
+        metrics.addBloodPressure(LocalDate.of(2026, 12, 1), 1_000L, listOf(BpReading(128, 82, 70), BpReading(124, 80, null)), "left arm")
+        settings.setBirthYear(1990)
         settings.setUnit(WeightUnit.KG)
     }
 
@@ -95,6 +98,8 @@ class BackupRepositoryTest {
 
         assertEquals(source.backups.buildBackup().copy(exportedAt = 0), target.backups.buildBackup().copy(exportedAt = 0))
         assertEquals(WeightUnit.KG, target.settings.currentSettings().unit)
+        assertEquals(1990, target.settings.currentSettings().birthYear)
+        assertEquals(1, target.metrics.bloodPressure.first().size)
         val preview = target.backups.preview(file)
         assertEquals(3, preview.entryCount)
         assertEquals(LocalDate.of(2026, 12, 3), preview.lastWorkout)
@@ -120,6 +125,7 @@ class BackupRepositoryTest {
         val nov30 = target.workouts.entriesForDate(LocalDate.of(2026, 11, 30)).first()
         assertEquals(listOf(100.0), nov30.single().sets.map { it.weightLb })
         assertEquals(1, target.metrics.bodyMetrics.first().size)
+        assertEquals(1, target.metrics.bloodPressure.first().size)
     }
 
     @Test(expected = BackupFormatException::class)

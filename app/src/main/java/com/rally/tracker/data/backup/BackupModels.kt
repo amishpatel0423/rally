@@ -1,5 +1,6 @@
 package com.rally.tracker.data.backup
 
+import com.rally.tracker.data.db.BloodPressureEntity
 import com.rally.tracker.data.db.BodyMetricEntity
 import com.rally.tracker.data.db.EntryEntity
 import com.rally.tracker.data.db.EntryStatus
@@ -44,6 +45,7 @@ data class BackupFile(
     val physioItems: List<BPhysioItem>? = null,
     val habits: List<BHabit> = emptyList(),
     val habitChecks: List<BHabitCheck> = emptyList(),
+    val bloodPressure: List<BBloodPressure> = emptyList(),
     val settings: Map<String, String> = emptyMap(),
 ) {
     companion object {
@@ -225,3 +227,23 @@ fun BHabit.toEntity() = HabitEntity(
 
 fun HabitCheckEntity.toBackup() = BHabitCheck(habitId, date, count, updatedAt)
 fun BHabitCheck.toEntity() = HabitCheckEntity(habitId, date, count, updatedAt)
+
+@Serializable
+data class BBloodPressure(
+    val id: String,
+    val date: String,
+    val takenAt: Long,
+    val sys1: Int,
+    val dia1: Int,
+    val pulse1: Int? = null,
+    val sys2: Int? = null,
+    val dia2: Int? = null,
+    val pulse2: Int? = null,
+    val sys3: Int? = null,
+    val dia3: Int? = null,
+    val pulse3: Int? = null,
+    val note: String = "",
+)
+
+fun BloodPressureEntity.toBackup() = BBloodPressure(id, date, takenAt, sys1, dia1, pulse1, sys2, dia2, pulse2, sys3, dia3, pulse3, note)
+fun BBloodPressure.toEntity() = BloodPressureEntity(id, date, takenAt, sys1, dia1, pulse1, sys2, dia2, pulse2, sys3, dia3, pulse3, note)

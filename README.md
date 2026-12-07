@@ -171,7 +171,7 @@ If you set up Google sign-in, add the **release** SHA-1 as a second Android OAut
 
 | What | Where |
 |---|---|
-| Workouts, plan, schedule, body log, physio exercises and checks, habits | Room (SQLite) database `rally.db` in the app's private storage |
+| Workouts, plan, schedule, body log, blood pressure, physio exercises and checks, habits | Room (SQLite) database `rally.db` in the app's private storage |
 | Profile (name, email, photo URL, Google ID) and settings (units, rest timer, reminders) | Jetpack DataStore, `files/datastore/rally_prefs.preferences_pb` |
 | Claude API key, saved gym location | Private SharedPreferences `rally_device`. These are **not** included in Android backups or JSON exports. |
 | Unsaved Log sheet input, Drive backup switch and last backup time | Private SharedPreferences `rally_log_drafts` and `rally_drive`, also left out of backups |
@@ -199,7 +199,7 @@ adb shell bmgr backupnow com.rally.tracker
 
 **Manual backup.** Go to **Settings › Backup**:
 
-- **Export backup**: saves one JSON file, `rally-backup-YYYY-MM-DD.json`, wherever you choose: Downloads, Google Drive, and so on. It contains the schema version, sessions, exercises, schedule, every workout, entry and set, the body log, physio exercises, habits and their history, and your settings.
+- **Export backup**: saves one JSON file, `rally-backup-YYYY-MM-DD.json`, wherever you choose: Downloads, Google Drive, and so on. It contains the schema version, sessions, exercises, schedule, every workout, entry and set, the body log, blood pressure readings, physio exercises, habits and their history, and your settings (including your age, if you added it).
 - **Import backup**: pick a JSON file and Rally shows a preview, for example "142 entries, last workout Dec 3". Then choose:
   - **Merge** adds anything missing and skips duplicates. It matches rows by UUID and also skips an exercise that's already logged on the same date. Your current plan is kept.
   - **Replace** wipes this phone's data and restores the backup exactly, after a confirmation.
@@ -224,6 +224,7 @@ Weights are always stored in pounds and converted for display when you choose kg
   - **Rally calendar** (4 × 4) shows the month, with trained days filled in and planned days tinted in the session's colour.
 - **Switching sessions**: **Switch session** on the session card changes today's workout. Choose **Rest day** to take the day off. On a rest day, **Train anyway** picks a session.
 - **Finish workout**: appears once you've logged something. Any planned exercise you haven't logged is marked skipped. You can still log it later that day. When everything is done or skipped, a **Workout complete** card shows your exercises, sets and PRs.
+- **Blood pressure**: on **Progress**, scroll to **Blood pressure** and tap **Take a reading**. Sit quietly for 5 minutes first, then take 3 readings about a minute apart. Only reading 1 is required. The card shows the latest average with its category and what it means, tap **What's healthy?** for the full table, and the chart tracks systolic (red) and diastolic (blue). For adults the healthy range is the same at any age. Your age changes the guidance under 13 (children's ranges depend on height, so ask a pediatrician) and at 65 and over (a note on the usual target of under 130/80).
 - **Habits**: go to **Plan › Habits**, or tap **Add** or **Manage** on the Habits card at the bottom of Today. Pick an idea (Meditate, Read, Drink water, Walk, Journal, Stretch) or tap **New habit**. Then set:
   - **Which days**: every day, weekdays, or any days you pick.
   - **Times a day**: 1 for a simple tick, or more for things you count, like 8 glasses of water. Each tap adds one.

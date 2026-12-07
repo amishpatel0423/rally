@@ -1,10 +1,12 @@
 package com.rally.tracker.data.repo
 
 import com.rally.tracker.data.DataChangeNotifier
+import com.rally.tracker.data.db.BloodPressureEntity
 import com.rally.tracker.data.db.BodyMetricEntity
 import com.rally.tracker.data.db.PhysioCheckEntity
 import com.rally.tracker.data.db.PhysioItemEntity
 import com.rally.tracker.data.seed.PhysioItem
+import com.rally.tracker.domain.BpReading
 import com.rally.tracker.data.db.RallyDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,6 +30,27 @@ class MetricsRepository @Inject constructor(
     }
 
     suspend fun deleteBodyMetric(id: String) = dao.deleteBodyMetric(id)
+
+    val bloodPressure: Flow<List<BloodPressureEntity>> = dao.observeBloodPressure()
+
+    /** Saves a check of one to three readings taken together. */
+    suspend fun addBloodPressure(date: LocalDate, takenAt: Long, readings: List<BpReading>, note: String): String {
+        require(readings.size in 1..3)
+        val (r1, r2, r3) = listOf(readings[0], readings.getOrNull(1), readings.getOrNull(2))
+        val id = UUID.randomUUID().toString()
+        dao.upsertBloodPressure(
+            BloodPressureEntity(
+                id = id, date = date.toString(), takenAt = takenAt,
+                sys1 = r1!!.systolic, dia1 = r1.diastolic, pulse1 = r1.pulse,
+                sys2 = r2?.systolic, dia2 = r2?.diastolic, pulse2 = r2?.pulse,
+                sys3 = r3?.systolic, dia3 = r3?.diastolic, pulse3 = r3?.pulse,
+                note = note.trim(),
+            ),
+        )
+        return id
+    }
+
+    suspend fun deleteBloodPressure(id: String) = dao.deleteBloodPressure(id)
 
     /** Physio checklist state for [date], keyed by item key. Resets daily because it is stored per date. */
     fun physio(date: LocalDate): Flow<Map<String, Boolean>> =

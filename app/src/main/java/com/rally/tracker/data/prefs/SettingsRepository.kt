@@ -36,7 +36,11 @@ data class AppSettings(
     val reminderHour: Int = 16,
     val reminderMinute: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-)
+    /** Year of birth, for age-specific health guidance. Null until the user adds their age. */
+    val birthYear: Int? = null,
+) {
+    fun age(today: java.time.LocalDate): Int? = birthYear?.let { today.year - it }
+}
 
 @Singleton
 class SettingsRepository @Inject constructor(
@@ -57,6 +61,7 @@ class SettingsRepository @Inject constructor(
         val reminderMinute = intPreferencesKey("reminder_minute")
         val dismissedWarmup = stringPreferencesKey("dismissed_warmup")
         val themeMode = stringPreferencesKey("theme_mode")
+        val birthYear = intPreferencesKey("birth_year")
     }
 
     val profile: Flow<UserProfile?> = dataStore.data.map { p ->
@@ -82,6 +87,7 @@ class SettingsRepository @Inject constructor(
             reminderHour = p[Keys.reminderHour] ?: 16,
             reminderMinute = p[Keys.reminderMinute] ?: 0,
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            birthYear = p[Keys.birthYear],
         )
     }.distinctUntilChanged()
 
@@ -127,6 +133,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.themeMode] = mode.name }
 
+    suspend fun setBirthYear(year: Int?) = dataStore.edit { p -> year?.let { p[Keys.birthYear] = it } ?: p.remove(Keys.birthYear) }
+
     suspend fun dismissWarmup(key: String) = dataStore.edit { it[Keys.dismissedWarmup] = key }
 
     suspend fun currentSettings(): AppSettings = settings.first()
@@ -144,7 +152,7 @@ class SettingsRepository @Inject constructor(
             "reminderHour" to s.reminderHour.toString(),
             "reminderMinute" to s.reminderMinute.toString(),
             "themeMode" to s.themeMode.name,
-        )
+        ) + listOfNotNull(s.birthYear?.let { "birthYear" to it.toString() })
     }
 
     suspend fun importSettings(values: Map<String, String>) {
@@ -156,6 +164,7 @@ class SettingsRepository @Inject constructor(
             values["reminderHour"]?.toIntOrNull()?.let { p[Keys.reminderHour] = it }
             values["reminderMinute"]?.toIntOrNull()?.let { p[Keys.reminderMinute] = it }
             values["themeMode"]?.let { v -> runCatching { ThemeMode.valueOf(v) }.getOrNull()?.let { p[Keys.themeMode] = it.name } }
+            values["birthYear"]?.toIntOrNull()?.let { p[Keys.birthYear] = it }
         }
     }
 }

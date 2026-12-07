@@ -84,7 +84,7 @@ fun Pill(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(14.dp))
-        Text(text, style = RallyType.Caption.copy(fontWeight = FontWeight.SemiBold, color = contentColor))
+        Text(text, style = RallyType.Caption.copy(fontWeight = FontWeight.SemiBold, color = contentColor), maxLines = 1, softWrap = false)
     }
 }
 

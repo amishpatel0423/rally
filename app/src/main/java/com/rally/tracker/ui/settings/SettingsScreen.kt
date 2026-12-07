@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -74,6 +75,7 @@ fun SettingsScreen(
     val activity = LocalActivity.current
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var editingTime by rememberSaveable { mutableStateOf(false) }
+    var editingAge by rememberSaveable { mutableStateOf(false) }
     val settings = state.settings
     val snackbarHostState = remember { SnackbarHostState() }
     val requestNotifications = rememberNotificationPermissionRequest()
@@ -138,6 +140,21 @@ fun SettingsScreen(
                             onSelect = viewModel::setThemeMode,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                }
+            }
+
+            item { SectionHeader("Health") }
+            item {
+                val age = settings.age(viewModel.today())
+                RallyCard(contentPadding = PaddingValues(0.dp)) {
+                    GroupRow(
+                        title = "Age",
+                        subtitle = "Used to show which blood pressure ranges apply to you",
+                        leading = { IconBadge(Icons.Rounded.Cake, Accent.Coral) },
+                        onClick = { editingAge = true },
+                    ) {
+                        Text(age?.let { "$it" } ?: "Add", style = RallyType.Headline.copy(color = RallyColors.SkyInk))
                     }
                 }
             }
@@ -258,6 +275,17 @@ fun SettingsScreen(
                 viewModel.setReminder(true, h, m)
             },
             onDismiss = { editingTime = false },
+        )
+    }
+
+    if (editingAge) {
+        com.rally.tracker.ui.health.AgeDialog(
+            current = settings.age(viewModel.today()),
+            onSave = { age ->
+                editingAge = false
+                viewModel.setAge(age)
+            },
+            onDismiss = { editingAge = false },
         )
     }
 }

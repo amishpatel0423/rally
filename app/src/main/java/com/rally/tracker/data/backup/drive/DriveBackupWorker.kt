@@ -75,7 +75,7 @@ class DriveBackupScheduler @Inject constructor(
         const val DELAY_MINUTES = 2L
         val TABLES = arrayOf(
             "sessions", "exercises", "session_exercises", "schedule", "workout_days", "entries", "set_logs",
-            "body_metrics", "physio_checks", "physio_items", "habits", "habit_checks", "swap_suggestions",
+            "body_metrics", "physio_checks", "physio_items", "habits", "habit_checks", "swap_suggestions", "bp_checks",
         )
     }
 }

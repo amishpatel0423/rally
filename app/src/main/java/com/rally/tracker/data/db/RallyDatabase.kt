@@ -31,6 +31,7 @@ class Converters {
         PhysioItemEntity::class,
         HabitEntity::class,
         HabitCheckEntity::class,
+        BloodPressureEntity::class,
     ],
     version = RallyDatabase.VERSION,
     exportSchema = true,
@@ -44,7 +45,7 @@ abstract class RallyDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "rally.db"
 
         /**
@@ -86,6 +87,17 @@ abstract class RallyDatabase : RoomDatabase() {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE schedule ADD COLUMN shiftFromDate TEXT")
                     db.execSQL("ALTER TABLE schedule ADD COLUMN shiftOffset INTEGER NOT NULL DEFAULT 0")
+                }
+            },
+            // 5: blood pressure checks.
+            object : Migration(4, 5) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `bp_checks` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `takenAt` INTEGER NOT NULL, " +
+                            "`sys1` INTEGER NOT NULL, `dia1` INTEGER NOT NULL, `pulse1` INTEGER, `sys2` INTEGER, `dia2` INTEGER, " +
+                            "`pulse2` INTEGER, `sys3` INTEGER, `dia3` INTEGER, `pulse3` INTEGER, `note` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_bp_checks_date` ON `bp_checks` (`date`)")
                 }
             },
         )

@@ -233,3 +233,26 @@ data class DaySummary(
 )
 
 data class SessionExerciseCount(val sessionId: String, val count: Int)
+
+/**
+ * One blood pressure check: up to three readings taken a minute apart. The average is what counts.
+ * Reading 1 is required; 2 and 3 are optional so a quick single reading can still be logged.
+ */
+@Entity(tableName = "bp_checks", indices = [Index("date")])
+data class BloodPressureEntity(
+    @PrimaryKey val id: String,
+    /** yyyy-MM-dd */
+    val date: String,
+    /** Epoch millis when it was taken. */
+    val takenAt: Long,
+    val sys1: Int,
+    val dia1: Int,
+    val pulse1: Int? = null,
+    val sys2: Int? = null,
+    val dia2: Int? = null,
+    val pulse2: Int? = null,
+    val sys3: Int? = null,
+    val dia3: Int? = null,
+    val pulse3: Int? = null,
+    val note: String = "",
+)

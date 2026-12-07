@@ -90,6 +90,22 @@ class MigrationTest {
         }
     }
 
+    @Test fun `4 to 5 adds blood pressure and keeps body metrics`() = runTest {
+        createAtVersion(DB, 4) {
+            execSQL("INSERT INTO body_metrics (id, date, weightLb, waistIn) VALUES ('m1', '2026-12-01', 180.0, NULL)")
+        }
+        val room = Room.databaseBuilder(context, RallyDatabase::class.java, DB)
+            .addMigrations(*RallyDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(1, room.metricsDao().observeBodyMetrics().first().size)
+            assertEquals(0, room.metricsDao().observeBloodPressure().first().size)
+        } finally {
+            room.close()
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

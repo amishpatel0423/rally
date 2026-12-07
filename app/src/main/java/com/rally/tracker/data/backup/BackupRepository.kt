@@ -50,6 +50,7 @@ class BackupRepository @Inject constructor(
             physioItems = dao.physioItems().map { it.toBackup() },
             habits = dao.habits().map { it.toBackup() },
             habitChecks = dao.habitChecks().map { it.toBackup() },
+            bloodPressure = dao.bloodPressure().map { it.toBackup() },
             settings = settings.exportSettings(),
         )
     }
@@ -115,6 +116,7 @@ class BackupRepository @Inject constructor(
             dao.insertPhysioItems(file.physioItems.orEmpty().filter { it.key !in physioKeys }.map { it.toEntity() })
             dao.insertHabits(file.habits.map { it.toEntity() })
             dao.insertHabitChecks(file.habitChecks.map { it.toEntity() })
+            dao.insertBloodPressure(file.bloodPressure.map { it.toEntity() })
             ImportResult(added, skipped)
         }
         notifier.onWorkoutDataChanged()
@@ -136,6 +138,7 @@ class BackupRepository @Inject constructor(
             dao.clearSessions()
             dao.clearHabitChecks()
             dao.clearHabits()
+            dao.clearBloodPressure()
             if (file.physioItems != null) dao.clearPhysioItems()
 
             dao.insertSessions(file.sessions.map { it.toEntity() })
@@ -151,6 +154,7 @@ class BackupRepository @Inject constructor(
             file.physioItems?.let { items -> dao.insertPhysioItems(items.map { it.toEntity() }) }
             dao.insertHabits(file.habits.map { it.toEntity() })
             dao.insertHabitChecks(file.habitChecks.map { it.toEntity() })
+            dao.insertBloodPressure(file.bloodPressure.map { it.toEntity() })
         }
         settings.importSettings(file.settings)
         notifier.onWorkoutDataChanged()
