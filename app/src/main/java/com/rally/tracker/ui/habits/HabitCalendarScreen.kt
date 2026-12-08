@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,7 +63,6 @@ import com.rally.tracker.ui.theme.Spacing
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Month view of habits: every habit together, or one at a time, with streaks and a day panel for fixing missed ticks. */
@@ -141,7 +141,7 @@ private fun MonthCard(state: HabitCalendarUiState, onShift: (Long) -> Unit, onSe
         Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs)) {
             DayOfWeek.entries.forEach { dow ->
                 Text(
-                    dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    dow.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0]),
                     style = RallyType.Caption,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -265,7 +265,7 @@ private fun StatsCard(state: HabitCalendarUiState) {
         Text(state.filter?.let { "${it.emoji} ${it.name}" } ?: "All habits", style = RallyType.Headline)
         Spacer(Modifier.size(Spacing.m))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Stat(percent, if (thisMonth) "This month" else state.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault()), accent, Modifier.weight(1f))
+            Stat(percent, if (thisMonth) "This month" else state.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]), accent, Modifier.weight(1f))
             if (state.filter != null) {
                 Stat("${s.currentStreak}", "Streak", Accent.Coral, Modifier.weight(1f))
                 Stat("${s.bestStreak}", "Best streak", Accent.Grape, Modifier.weight(1f))
