@@ -38,8 +38,30 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Year of birth, for age-specific health guidance. Null until the user adds their age. */
     val birthYear: Int? = null,
+    val bpReminder: BpReminderSettings = BpReminderSettings(),
 ) {
     fun age(today: java.time.LocalDate): Int? = birthYear?.let { today.year - it }
+}
+
+/** Reminders to check blood pressure: at [times] ("HH:mm", sorted) on [days] (a Monday-first bitmask). */
+data class BpReminderSettings(
+    val enabled: Boolean = false,
+    val times: List<String> = DEFAULT_TIMES,
+    val days: Int = EVERY_DAY,
+) {
+    companion object {
+        const val EVERY_DAY = 0b1111111
+        const val MAX_TIMES = 4
+
+        /** Morning and evening, the usual home-monitoring routine. */
+        val DEFAULT_TIMES = listOf("08:00", "20:00")
+
+        private val TIME = Regex("""\d{2}:\d{2}""")
+
+        fun parseTimes(value: String?): List<String> =
+            value?.split(',')?.map { it.trim() }?.filter { TIME.matches(it) }?.distinct()?.sorted()
+                ?.takeIf { it.isNotEmpty() } ?: DEFAULT_TIMES
+    }
 }
 
 @Singleton
@@ -62,6 +84,9 @@ class SettingsRepository @Inject constructor(
         val dismissedWarmup = stringPreferencesKey("dismissed_warmup")
         val themeMode = stringPreferencesKey("theme_mode")
         val birthYear = intPreferencesKey("birth_year")
+        val bpReminderEnabled = booleanPreferencesKey("bp_reminder_enabled")
+        val bpReminderTimes = stringPreferencesKey("bp_reminder_times")
+        val bpReminderDays = intPreferencesKey("bp_reminder_days")
     }
 
     val profile: Flow<UserProfile?> = dataStore.data.map { p ->
@@ -88,6 +113,11 @@ class SettingsRepository @Inject constructor(
             reminderMinute = p[Keys.reminderMinute] ?: 0,
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             birthYear = p[Keys.birthYear],
+            bpReminder = BpReminderSettings(
+                enabled = p[Keys.bpReminderEnabled] ?: false,
+                times = BpReminderSettings.parseTimes(p[Keys.bpReminderTimes]),
+                days = p[Keys.bpReminderDays] ?: BpReminderSettings.EVERY_DAY,
+            ),
         )
     }.distinctUntilChanged()
 
@@ -135,6 +165,12 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setBirthYear(year: Int?) = dataStore.edit { p -> year?.let { p[Keys.birthYear] = it } ?: p.remove(Keys.birthYear) }
 
+    suspend fun setBpReminder(value: BpReminderSettings) = dataStore.edit { p ->
+        p[Keys.bpReminderEnabled] = value.enabled
+        p[Keys.bpReminderTimes] = value.times.joinToString(",")
+        p[Keys.bpReminderDays] = value.days and BpReminderSettings.EVERY_DAY
+    }
+
     suspend fun dismissWarmup(key: String) = dataStore.edit { it[Keys.dismissedWarmup] = key }
 
     suspend fun currentSettings(): AppSettings = settings.first()
@@ -152,6 +188,9 @@ class SettingsRepository @Inject constructor(
             "reminderHour" to s.reminderHour.toString(),
             "reminderMinute" to s.reminderMinute.toString(),
             "themeMode" to s.themeMode.name,
+            "bpReminderEnabled" to s.bpReminder.enabled.toString(),
+            "bpReminderTimes" to s.bpReminder.times.joinToString(","),
+            "bpReminderDays" to s.bpReminder.days.toString(),
         ) + listOfNotNull(s.birthYear?.let { "birthYear" to it.toString() })
     }
 
@@ -165,6 +204,9 @@ class SettingsRepository @Inject constructor(
             values["reminderMinute"]?.toIntOrNull()?.let { p[Keys.reminderMinute] = it }
             values["themeMode"]?.let { v -> runCatching { ThemeMode.valueOf(v) }.getOrNull()?.let { p[Keys.themeMode] = it.name } }
             values["birthYear"]?.toIntOrNull()?.let { p[Keys.birthYear] = it }
+            values["bpReminderEnabled"]?.toBooleanStrictOrNull()?.let { p[Keys.bpReminderEnabled] = it }
+            values["bpReminderTimes"]?.let { p[Keys.bpReminderTimes] = BpReminderSettings.parseTimes(it).joinToString(",") }
+            values["bpReminderDays"]?.toIntOrNull()?.let { p[Keys.bpReminderDays] = it and BpReminderSettings.EVERY_DAY }
         }
     }
 }

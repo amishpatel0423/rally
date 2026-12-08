@@ -14,6 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Notifications
+import com.rally.tracker.domain.BpReminders
+import com.rally.tracker.ui.navigation.rememberNotificationPermissionRequest
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +80,7 @@ fun BloodPressureCard(viewModel: BloodPressureViewModel = hiltViewModel()) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingAge by rememberSaveable { mutableStateOf(false) }
     var showRanges by rememberSaveable { mutableStateOf(false) }
+    var editingReminders by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
 
     RallyCard {
@@ -131,7 +135,22 @@ fun BloodPressureCard(viewModel: BloodPressureViewModel = hiltViewModel()) {
         }
 
         Spacer(Modifier.size(Spacing.s))
-        LinkButton("Take a reading", onClick = { adding = true }, inline = true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LinkButton("Take a reading", onClick = { adding = true }, inline = true)
+            Spacer(Modifier.weight(1f))
+            LinkButton(
+                if (state.reminder.enabled) "Reminders" else "Set reminders",
+                onClick = { editingReminders = true },
+                inline = true,
+            )
+        }
+        if (state.reminder.enabled) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Icon(Icons.Rounded.Notifications, contentDescription = null, tint = RallyColors.TextSecondary, modifier = Modifier.size(14.dp))
+                Text(BpReminders.summary(state.reminder), style = RallyType.Caption)
+            }
+            Spacer(Modifier.size(Spacing.s))
+        }
 
         state.checks.takeLast(5).reversed().forEach { check ->
             RowDivider(startIndent = 0.dp)
@@ -170,6 +189,18 @@ fun BloodPressureCard(viewModel: BloodPressureViewModel = hiltViewModel()) {
                 viewModel.add(readings, note)
             },
             onDismiss = { adding = false },
+        )
+    }
+    val requestNotifications = rememberNotificationPermissionRequest()
+    if (editingReminders) {
+        BpReminderDialog(
+            current = state.reminder,
+            onSave = {
+                editingReminders = false
+                viewModel.setReminder(it)
+            },
+            onDismiss = { editingReminders = false },
+            requestNotifications = requestNotifications,
         )
     }
     if (editingAge) {

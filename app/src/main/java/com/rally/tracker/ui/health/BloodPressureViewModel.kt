@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rally.tracker.data.DateProvider
 import com.rally.tracker.data.db.BloodPressureEntity
+import com.rally.tracker.data.prefs.BpReminderSettings
 import com.rally.tracker.data.prefs.SettingsRepository
 import com.rally.tracker.data.repo.MetricsRepository
 import com.rally.tracker.domain.BloodPressure
@@ -34,6 +35,7 @@ data class BloodPressureUiState(
     val checks: List<BpCheck> = emptyList(),
     val age: Int? = null,
     val guidance: BpGuidance = BloodPressure.guidance(null),
+    val reminder: BpReminderSettings = BpReminderSettings(),
 ) {
     val systolic: List<ChartPoint> get() = checks.map { ChartPoint(it.date, it.average.systolic.toDouble()) }
     val diastolic: List<ChartPoint> get() = checks.map { ChartPoint(it.date, it.average.diastolic.toDouble()) }
@@ -53,7 +55,7 @@ class BloodPressureViewModel @Inject constructor(
 ) : ViewModel() {
     val state: StateFlow<BloodPressureUiState> = combine(metrics.bloodPressure, settings.settings) { rows, s ->
         val age = s.age(dates.today())
-        BloodPressureUiState(rows.map { it.toCheck() }, age, BloodPressure.guidance(age))
+        BloodPressureUiState(rows.map { it.toCheck() }, age, BloodPressure.guidance(age), s.bpReminder)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BloodPressureUiState())
 
     fun add(readings: List<BpReading>, note: String) {
@@ -63,6 +65,10 @@ class BloodPressureViewModel @Inject constructor(
 
     fun delete(id: String) {
         viewModelScope.launch { metrics.deleteBloodPressure(id) }
+    }
+
+    fun setReminder(value: BpReminderSettings) {
+        viewModelScope.launch { settings.setBpReminder(value) }
     }
 
     fun setAge(age: Int?) {

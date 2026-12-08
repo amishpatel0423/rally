@@ -52,6 +52,9 @@ class MetricsRepository @Inject constructor(
 
     suspend fun deleteBloodPressure(id: String) = dao.deleteBloodPressure(id)
 
+    /** When the most recent check was taken, in epoch millis, or null if there are none. */
+    suspend fun latestBloodPressureTakenAt(): Long? = dao.latestBloodPressureTakenAt()
+
     /** Physio checklist state for [date], keyed by item key. Resets daily because it is stored per date. */
     fun physio(date: LocalDate): Flow<Map<String, Boolean>> =
         dao.observePhysio(date.toString()).map { rows -> rows.associate { it.itemKey to it.done } }

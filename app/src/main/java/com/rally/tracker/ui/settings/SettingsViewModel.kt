@@ -48,6 +48,8 @@ class SettingsViewModel @Inject constructor(
     /** Age is stored as a birth year so it keeps up by itself. */
     fun today() = dates.today()
 
+    fun setBpReminder(value: com.rally.tracker.data.prefs.BpReminderSettings) = viewModelScope.launch { settings.setBpReminder(value) }
+
     fun setAge(age: Int?) = viewModelScope.launch { settings.setBirthYear(age?.let { dates.today().year - it }) }
 
     fun setRestSeconds(seconds: Int) = viewModelScope.launch { settings.setRestSeconds(seconds) }

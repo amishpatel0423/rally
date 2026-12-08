@@ -9,10 +9,12 @@ import com.rally.tracker.data.prefs.SettingsRepository
 import com.rally.tracker.data.repo.PlanRepository
 import com.rally.tracker.di.ApplicationScope
 import com.rally.tracker.notifications.Notifications
+import com.rally.tracker.notifications.BpReminderScheduler
 import com.rally.tracker.notifications.HabitReminderScheduler
 import com.rally.tracker.notifications.ReminderScheduler
 import com.rally.tracker.data.repo.HabitRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.rally.tracker.widget.WidgetRefreshScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +34,8 @@ class RallyApp : Application(), Configuration.Provider {
     @Inject lateinit var habitRepository: HabitRepository
 
     @Inject lateinit var habitReminders: HabitReminderScheduler
+
+    @Inject lateinit var bpReminders: BpReminderScheduler
 
     @Inject lateinit var driveBackupScheduler: DriveBackupScheduler
 
@@ -57,6 +61,10 @@ class RallyApp : Application(), Configuration.Provider {
         // Keep the habit reminder alarm in step with the habits (edits, deletes and restores).
         appScope.launch {
             habitRepository.habits.distinctUntilChanged().collect { habitReminders.reschedule(it) }
+        }
+        // Same for blood pressure reminders: re-armed whenever their settings change, restores included.
+        appScope.launch {
+            settingsRepository.settings.map { it.bpReminder }.distinctUntilChanged().collect { bpReminders.reschedule(it) }
         }
     }
 }

@@ -20,9 +20,11 @@ object Notifications {
     const val CHANNEL_REST_DONE = "rest_done"
     const val CHANNEL_REMINDER = "workout_reminder"
     const val CHANNEL_HABITS = "habit_reminders"
+    const val CHANNEL_BP = "bp_reminders"
 
     const val ID_REST = 1001
     const val ID_REMINDER = 1002
+    const val ID_BP_REMINDER = 1003
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -43,6 +45,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_HABITS, "Habit reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Reminders for the habits you build, like meditating or reading"
+                },
+                NotificationChannel(CHANNEL_BP, "Blood pressure reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "A nudge at the times you check your blood pressure"
                 },
             ),
         )

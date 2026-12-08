@@ -80,6 +80,7 @@ private const val UNDO_WINDOW_MS = 5_000L
 fun RallyRoot(mainViewModel: MainViewModel) {
     val welcomeDone by mainViewModel.welcomeDone.collectAsStateWithLifecycle()
     val pendingExerciseId by mainViewModel.pendingExerciseId.collectAsStateWithLifecycle()
+    val pendingBpEntry by mainViewModel.pendingBpEntry.collectAsStateWithLifecycle()
     val profile by mainViewModel.profile.collectAsStateWithLifecycle()
     val restTimer by mainViewModel.restTimerState.collectAsStateWithLifecycle()
     when (welcomeDone) {
@@ -137,6 +138,20 @@ fun RallyRoot(mainViewModel: MainViewModel) {
 
     DriveRestoreOffer(snackbarHostState)
 
+    // A tapped blood pressure reminder opens Progress, where the card opens the reading form.
+    val context = LocalContext.current
+    LaunchedEffect(pendingBpEntry) {
+        if (pendingBpEntry) {
+            // "Log reading" is an action button, which doesn't clear the notification by itself.
+            Notifications.cancel(context, Notifications.ID_BP_REMINDER)
+            navController.navigate(ProgressRoute) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     Scaffold(
         containerColor = RallyColors.Background,
         contentWindowInsets = WindowInsets(0),
@@ -182,7 +197,14 @@ fun RallyRoot(mainViewModel: MainViewModel) {
             }
             composable<DayDetailRoute> { DayDetailScreen(onBack = { navController.popBackStack() }, onLogged = onLogged) }
             composable<ProgressRoute> {
-                ProgressScreen(onOpenSettings = openSettings, onOpenCoach = { navController.navigate(CoachRoute) }, profilePhoto = profile?.photoUrl, profileName = profile?.displayName)
+                ProgressScreen(
+                    onOpenSettings = openSettings,
+                    onOpenCoach = { navController.navigate(CoachRoute) },
+                    profilePhoto = profile?.photoUrl,
+                    profileName = profile?.displayName,
+                    openBpEntry = pendingBpEntry,
+                    onBpEntryOpened = mainViewModel::consumePendingBpEntry,
+                )
             }
             composable<PlanRoute> {
                 PlanScreen(

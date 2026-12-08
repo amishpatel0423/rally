@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -76,6 +77,7 @@ fun SettingsScreen(
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var editingTime by rememberSaveable { mutableStateOf(false) }
     var editingAge by rememberSaveable { mutableStateOf(false) }
+    var editingBpReminders by rememberSaveable { mutableStateOf(false) }
     val settings = state.settings
     val snackbarHostState = remember { SnackbarHostState() }
     val requestNotifications = rememberNotificationPermissionRequest()
@@ -155,6 +157,15 @@ fun SettingsScreen(
                         onClick = { editingAge = true },
                     ) {
                         Text(age?.let { "$it" } ?: "Add", style = RallyType.Headline.copy(color = RallyColors.SkyInk))
+                    }
+                    RowDivider(startIndent = 64.dp)
+                    GroupRow(
+                        title = "Blood pressure reminders",
+                        subtitle = com.rally.tracker.domain.BpReminders.summary(settings.bpReminder),
+                        leading = { IconBadge(Icons.Rounded.MonitorHeart, Accent.Coral) },
+                        onClick = { editingBpReminders = true },
+                    ) {
+                        RallySwitch(settings.bpReminder.enabled)
                     }
                 }
             }
@@ -278,6 +289,17 @@ fun SettingsScreen(
         )
     }
 
+    if (editingBpReminders) {
+        com.rally.tracker.ui.health.BpReminderDialog(
+            current = settings.bpReminder,
+            onSave = {
+                editingBpReminders = false
+                viewModel.setBpReminder(it)
+            },
+            onDismiss = { editingBpReminders = false },
+            requestNotifications = requestNotifications,
+        )
+    }
     if (editingAge) {
         com.rally.tracker.ui.health.AgeDialog(
             current = settings.age(viewModel.today()),

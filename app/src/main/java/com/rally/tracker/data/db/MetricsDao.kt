@@ -42,4 +42,7 @@ interface MetricsDao {
 
     @Query("DELETE FROM bp_checks WHERE id = :id")
     suspend fun deleteBloodPressure(id: String)
+
+    @Query("SELECT MAX(takenAt) FROM bp_checks")
+    suspend fun latestBloodPressureTakenAt(): Long?
 }

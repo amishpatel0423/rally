@@ -1,6 +1,9 @@
 package com.rally.tracker.domain
 
 import com.rally.tracker.data.db.BloodPressureEntity
+import com.rally.tracker.data.prefs.BpReminderSettings
+import java.time.LocalDate
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,5 +58,38 @@ class BloodPressureTest {
         assertFalse(BloodPressure.isValid(BpReading(120, 80, 5)))
         assertTrue(BloodPressure.isValid(BpReading(120, 80, 64)))
         assertNull(BpReading(120, 80).pulse)
+    }
+
+    private val twiceDaily = BpReminderSettings(enabled = true, times = listOf("08:00", "20:00"))
+
+    @Test fun `next reminder is the next time on a chosen day`() {
+        // 2026-12-07 is a Monday.
+        val mon = LocalDate.of(2026, 12, 7)
+        assertEquals(mon.atTime(8, 0), BpReminders.next(twiceDaily, mon.atTime(6, 0)))
+        assertEquals(mon.atTime(20, 0), BpReminders.next(twiceDaily, mon.atTime(8, 0)))
+        assertEquals(mon.plusDays(1).atTime(8, 0), BpReminders.next(twiceDaily, mon.atTime(21, 0)))
+        // Weekdays only: Friday evening jumps to Monday morning.
+        val weekdays = twiceDaily.copy(days = 0b0011111)
+        assertEquals(mon.plusDays(7).atTime(8, 0), BpReminders.next(weekdays, mon.plusDays(4).atTime(21, 0)))
+        assertNull(BpReminders.next(twiceDaily.copy(enabled = false), mon.atTime(6, 0)))
+        assertNull(BpReminders.next(twiceDaily.copy(days = 0), mon.atTime(6, 0)))
+    }
+
+    @Test fun `due only when a reminder time falls in the window`() {
+        val mon = LocalDate.of(2026, 12, 7)
+        assertTrue(BpReminders.dueBetween(twiceDaily, mon.atTime(7, 59), mon.atTime(8, 0)))
+        assertFalse(BpReminders.dueBetween(twiceDaily, mon.atTime(8, 0), mon.atTime(8, 30)))
+        assertTrue(BpReminders.dueBetween(twiceDaily, mon.atTime(23, 0), mon.plusDays(1).atTime(8, 1)))
+    }
+
+    @Test fun `summary names the times and days`() {
+        assertEquals("Off", BpReminders.summary(twiceDaily.copy(enabled = false), Locale.US))
+        assertEquals("8:00 AM and 8:00 PM · Every day".replace(' ', ' '), BpReminders.summary(twiceDaily, Locale.US).replace(' ', ' '))
+        assertEquals("Weekdays", BpReminders.summary(twiceDaily.copy(days = 0b0011111), Locale.US).substringAfter(" · "))
+    }
+
+    @Test fun `reminder times parse leniently`() {
+        assertEquals(listOf("07:30", "21:00"), BpReminderSettings.parseTimes("21:00, 07:30,junk,21:00"))
+        assertEquals(BpReminderSettings.DEFAULT_TIMES, BpReminderSettings.parseTimes(""))
     }
 }

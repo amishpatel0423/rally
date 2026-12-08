@@ -1,6 +1,15 @@
 package com.rally.tracker.domain
 
 import com.rally.tracker.data.db.BloodPressureEntity
+import com.rally.tracker.data.prefs.BpReminderSettings
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** One systolic/diastolic reading in mmHg, with optional pulse in bpm. */
@@ -84,4 +93,52 @@ object BloodPressure {
     fun isValid(reading: BpReading): Boolean =
         reading.systolic in systolicRange && reading.diastolic in diastolicRange &&
             reading.diastolic < reading.systolic && (reading.pulse == null || reading.pulse in pulseRange)
+}
+
+/** When blood pressure reminders fire, from [com.rally.tracker.data.prefs.BpReminderSettings]. */
+object BpReminders {
+    /** Skip a reminder when a check was logged this recently, so it doesn't nag right after a reading. */
+    const val RECENT_CHECK_MINUTES = 120L
+
+    fun timesOn(r: BpReminderSettings, date: LocalDate): List<LocalTime> =
+        if (!r.enabled || r.days and dayBit(date.dayOfWeek) == 0) emptyList()
+        else r.times.mapNotNull(::parseTime).distinct().sorted()
+
+    /** The first reminder strictly after [after], looking up to 8 days ahead. */
+    fun next(r: BpReminderSettings, after: LocalDateTime): LocalDateTime? {
+        for (offset in 0..8L) {
+            val date = after.toLocalDate().plusDays(offset)
+            timesOn(r, date).map { date.atTime(it) }.firstOrNull { it.isAfter(after) }?.let { return it }
+        }
+        return null
+    }
+
+    /** Whether a reminder falls in the window (from, to]. */
+    fun dueBetween(r: BpReminderSettings, from: LocalDateTime, to: LocalDateTime): Boolean {
+        if (!to.isAfter(from)) return false
+        return generateSequence(from.toLocalDate()) { it.plusDays(1) }.takeWhile { !it.isAfter(to.toLocalDate()) }
+            .any { d -> timesOn(r, d).any { t -> val at = d.atTime(t); at.isAfter(from) && !at.isAfter(to) } }
+    }
+
+    /** E.g. "8:00 AM and 8:00 PM · Every day". */
+    fun summary(r: BpReminderSettings, locale: Locale = Locale.getDefault()): String {
+        if (!r.enabled) return "Off"
+        val fmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+        val times = r.times.mapNotNull(::parseTime).map { it.format(fmt) }
+        val timeText = when (times.size) {
+            0 -> "No times"
+            1 -> times[0]
+            else -> times.dropLast(1).joinToString(", ") + " and " + times.last()
+        }
+        val days = r.days and BpReminderSettings.EVERY_DAY
+        val dayText = when (days) {
+            BpReminderSettings.EVERY_DAY -> "Every day"
+            0b0011111 -> "Weekdays"
+            0b1100000 -> "Weekends"
+            0 -> "No days"
+            else -> DayOfWeek.entries.filter { days and dayBit(it) != 0 }
+                .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+        }
+        return "$timeText · $dayText"
+    }
 }

@@ -28,6 +28,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.rally.tracker.ui.health.AddBloodPressureDialog
+import com.rally.tracker.ui.health.BloodPressureViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,9 +77,21 @@ fun ProgressScreen(
     profilePhoto: String?,
     profileName: String?,
     onOpenCoach: () -> Unit = {},
+    openBpEntry: Boolean = false,
+    onBpEntryOpened: () -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
+    bpViewModel: BloodPressureViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val bpState by bpViewModel.state.collectAsStateWithLifecycle()
+    // Opened from a blood pressure reminder. Hosted here, not in the card, so it shows even when the card is scrolled off.
+    var bpEntry by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openBpEntry) {
+        if (openBpEntry) {
+            bpEntry = true
+            onBpEntryOpened()
+        }
+    }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var addingMetric by rememberSaveable { mutableStateOf(false) }
 
@@ -152,6 +167,16 @@ fun ProgressScreen(
                 viewModel.addBodyMetric(weight, waist)
             },
             onDismiss = { addingMetric = false },
+        )
+    }
+    if (bpEntry) {
+        AddBloodPressureDialog(
+            showCategory = bpState.guidance.categoriesApply,
+            onSave = { readings, note ->
+                bpEntry = false
+                bpViewModel.add(readings, note)
+            },
+            onDismiss = { bpEntry = false },
         )
     }
 }

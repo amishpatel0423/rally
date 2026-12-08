@@ -46,15 +46,25 @@ class MainViewModel @Inject constructor(
     /** Exercise to open in the Log sheet, from a widget tap. */
     val pendingExerciseId: StateFlow<String?> = _pendingExerciseId.asStateFlow()
 
+    private val _pendingBpEntry = MutableStateFlow(false)
+
+    /** True when a blood pressure reminder was tapped: open the reading form. */
+    val pendingBpEntry: StateFlow<Boolean> = _pendingBpEntry.asStateFlow()
+
     fun handleIntent(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == DEEP_LINK_SCHEME && data.host == "log") {
             _pendingExerciseId.value = data.lastPathSegment
         }
+        if (data.scheme == DEEP_LINK_SCHEME && data.host == "bp") _pendingBpEntry.value = true
     }
 
     fun consumePendingExercise() {
         _pendingExerciseId.value = null
+    }
+
+    fun consumePendingBpEntry() {
+        _pendingBpEntry.value = false
     }
 
     fun undo(event: UndoEvent) = undoManager.undo(event)
